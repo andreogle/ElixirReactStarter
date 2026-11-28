@@ -1,14 +1,6 @@
 defmodule ElixirReactStarterWeb.EmailTest do
   use ExUnit.Case, async: true
 
-  # deliver/1 logs an info line per send; keep test output clean.
-  @moduletag :capture_log
-
-  import ExUnit.CaptureLog
-
-  require Logger
-  import Swoosh.TestAssertions
-
   alias ElixirReactStarterWeb.Email
 
   @recipient %{email: "person@example.com"}
@@ -71,21 +63,6 @@ defmodule ElixirReactStarterWeb.EmailTest do
       assert email.text_body =~ "new@example.com"
       # Informational only — never a link a recipient could act on.
       refute email.html_body =~ "token="
-    end
-  end
-
-  describe "deliver/1" do
-    test "sends the email and logs the recipient redacted" do
-      email = Email.confirmation_email(@recipient, @token)
-      # The test config logs warnings and up; let Email's info line through.
-      Logger.put_module_level(Email, :info)
-      on_exit(fn -> Logger.delete_module_level(Email) end)
-
-      log = capture_log([level: :info], fn -> assert Email.deliver(email) == :ok end)
-
-      assert_email_sent(email)
-      assert log =~ "p***@example.com"
-      refute log =~ "person@example.com"
     end
   end
 end

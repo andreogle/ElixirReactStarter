@@ -25,10 +25,13 @@ export default function TextField({
   error,
   hideLabel = false,
   className = '',
+  'aria-describedby': describedBy,
   ...rest
 }: TextFieldProps) {
   const id = useId();
   const errorId = `${id}-error`;
+  // Keep a caller's own description (e.g. hint text) alongside the error.
+  const describedByIds = [describedBy, error ? errorId : undefined].filter(Boolean).join(' ') || undefined;
 
   return (
     <div className={className}>
@@ -41,7 +44,7 @@ export default function TextField({
         onChange={(e) => onChange(e.target.value)}
         className={inputClass}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
+        aria-describedby={describedByIds}
         {...rest}
       />
       {error ? (

@@ -117,3 +117,20 @@ ends with `mix precommit` green and its own commit.
 - Rejected: brand name in 6 places (`scripts/rename_project.sh` owns renames);
   `sentry-config.ts` casting `current_user` to `{ id }` (narrower than
   `CurrentUser` on purpose — Sentry must only ever see the id).
+
+## Round 9 — independent review follow-up
+
+An independent review of the branch found no security, session, token
+compatibility or enumeration regressions. Acted on its findings:
+
+- Architecture tests: the serializer rule now sees guarded definitions
+  (`def f(x) when …`), and every glob must match files, so a rule can't pass
+  vacuously after a rename or from the wrong directory.
+- `TextField` merges a caller's `aria-describedby` with the error id instead
+  of letting either overwrite the other.
+- `Email.deliver/1` test moved to its own non-async module, since it changes
+  global Logger state.
+- `AGENTS.md` JSON-view rule now matches practice: `data/1` (or `data/2` with
+  a viewer); `index/1`/`show/1` arrive with the first JSON endpoint.
+- Already covered, no change: the `//host` referer fix has a `LocalPath`
+  test and is called out in its commit message.

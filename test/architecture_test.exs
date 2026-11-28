@@ -101,7 +101,12 @@ defmodule ElixirReactStarter.ArchitectureTest do
   # ---------------------------------------------------------------------------
   # AST helpers
   # ---------------------------------------------------------------------------
-  defp files(glob, except: excluded), do: Path.wildcard(glob) -- excluded
+  # A glob that matches nothing would make every rule pass vacuously.
+  defp files(glob, except: excluded) do
+    matched = Path.wildcard(glob)
+    assert matched != [], "#{glob} matched no files; run from the project root"
+    matched -- excluded
+  end
 
   defp ast(path), do: path |> File.read!() |> Code.string_to_quoted!(file: path)
 
@@ -116,6 +121,10 @@ defmodule ElixirReactStarter.ArchitectureTest do
   # Names of every function defined in the file.
   defp definitions(path) do
     collect(path, fn
+      {kind, _, [{:when, _, [{name, _, _} | _]} | _]}
+      when kind in [:def, :defp] and is_atom(name) ->
+        {:ok, Atom.to_string(name)}
+
       {kind, _, [{name, _, _} | _]} when kind in [:def, :defp] and is_atom(name) ->
         {:ok, Atom.to_string(name)}
 
