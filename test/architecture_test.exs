@@ -1,9 +1,7 @@
 defmodule ElixirReactStarter.ArchitectureTest do
   @moduledoc """
-  Machine-checked architecture rules. Each test pins one boundary from
-  `docs/architecture.md` so a later change can't quietly reintroduce what a
-  refactor removed. The checks walk the source AST (comments and docs never
-  count), and every exception is listed by path with its reason.
+  Architecture rules from `docs/architecture.md`, checked over the source
+  AST (comments and docs never count). Exceptions are listed by path.
   """
 
   use ExUnit.Case, async: true
