@@ -110,8 +110,7 @@ defmodule ElixirReactStarterWeb.SettingsController do
         # a fresh one for the current browser so they stay logged in;
         # other devices are signed out as intended.
         conn
-        |> UserAuth.renew_session()
-        |> put_session("user_token", Accounts.generate_user_session_token(updated_user))
+        |> UserAuth.put_user_session(updated_user)
         |> put_flash(:info, dgettext("app", "Password updated."))
         |> redirect(to: ~p"/settings")
 

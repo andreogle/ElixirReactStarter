@@ -67,6 +67,19 @@ defmodule ElixirReactStarter.ArchitectureTest do
            "ask ElixirReactStarter.Locale instead:\n" <> Enum.join(offenders, "\n")
   end
 
+  test "wire shapes live in *_json.ex view modules, not ad-hoc serializers" do
+    offenders =
+      for path <- files(@web_files, except: []),
+          name <-
+            definitions(path) ++ Enum.map(aliases(path), &(&1 |> List.last() |> Atom.to_string())),
+          String.starts_with?(name, "serialize") or
+            String.ends_with?(name, ["Serializer", "Props"]),
+          uniq: true,
+          do: "#{path}: #{name}"
+
+    assert offenders == [], "use a *_json.ex module's data/1:\n" <> Enum.join(offenders, "\n")
+  end
+
   # ---------------------------------------------------------------------------
   # AST helpers
   # ---------------------------------------------------------------------------
@@ -79,6 +92,17 @@ defmodule ElixirReactStarter.ArchitectureTest do
     collect(path, fn
       {:__aliases__, _, segments} -> {:ok, segments}
       _node -> :skip
+    end)
+  end
+
+  # Names of every function defined in the file.
+  defp definitions(path) do
+    collect(path, fn
+      {kind, _, [{name, _, _} | _]} when kind in [:def, :defp] and is_atom(name) ->
+        {:ok, Atom.to_string(name)}
+
+      _node ->
+        :skip
     end)
   end
 

@@ -98,6 +98,16 @@ defmodule ElixirReactStarterWeb.UserAuthTest do
     end
   end
 
+  describe "put_user_session/2" do
+    test "renews the session and stores a token for the user", %{conn: conn, user: user} do
+      conn = conn |> put_session(:stale, "data") |> UserAuth.put_user_session(user)
+
+      assert get_session(conn, :stale) == nil
+      assert Accounts.get_user_by_session_token(get_session(conn, @session_key)).id == user.id
+      refute conn.halted
+    end
+  end
+
   describe "log_in_user/2" do
     test "rejects unsafe stored destinations and clears them on login", %{conn: conn, user: user} do
       for destination <- [

@@ -41,3 +41,16 @@ ends with `mix precommit` green and its own commit.
 - Locale precedence tests moved from `user_auth_test` to `plugs/locale_test`
   (plus a no-supported-language case and a cookie-attributes case).
 - New architecture rule: only `Locale` reads the locale config keys.
+
+## Round 3 — session key and user wire shape (B3, B4)
+
+- `UserAuth.put_user_session/2` (renew + new token). `log_in_user/2`,
+  `SettingsController.update_password/2` and `ConnCase.log_in_user/2` use it;
+  the `"user_token"` key no longer appears outside `UserAuth` in `lib/` or
+  test support. Controller tests still assert the literal key on purpose: it
+  is a persistence contract (renaming it signs everyone out).
+- `UserJSON.data/1` replaces `SharedData.serialize_user/1`. Only `data/1`
+  exists: no JSON endpoint renders users, so `index/1`/`show/1` would have no
+  caller (add them with the first JSON API).
+- New architecture rule: no `serialize*` functions or `*Serializer`/`*Props`
+  modules in the web layer.

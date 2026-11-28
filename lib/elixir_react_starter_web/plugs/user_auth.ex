@@ -103,22 +103,33 @@ defmodule ElixirReactStarterWeb.UserAuth do
   # Helpers for controllers
   # =============================================================================
   @doc """
-  Logs the user in by generating a session token, renewing the session,
-  and redirecting either to `user_return_to` (if `require_authenticated_user`
+  Logs the user in (`put_user_session/2`) and redirects either to `user_return_to` (if `require_authenticated_user`
   stored one) or to /dashboard.
 
-  Reads `user_return_to` BEFORE `renew_session/1`, which clears the
+  Reads `user_return_to` before the session is renewed, which clears the
   whole session, including that key.
   """
   def log_in_user(conn, user) do
-    token = Accounts.generate_user_session_token(user)
     return_to = get_session(conn, @return_to_key)
     redirect_path = if LocalPath.local?(return_to), do: return_to, else: ~p"/dashboard"
 
     conn
+    |> put_user_session(user)
+    |> redirect(to: redirect_path)
+  end
+
+  @doc """
+  Starts a fresh session for `user` without redirecting: renews the
+  session (new id, cleared data) and stores a new session token. Use it
+  to keep the current browser signed in after an action that revoked the
+  user's tokens, such as a password change.
+  """
+  def put_user_session(conn, user) do
+    token = Accounts.generate_user_session_token(user)
+
+    conn
     |> renew_session()
     |> put_session(@session_key, token)
-    |> redirect(to: redirect_path)
   end
 
   @doc """

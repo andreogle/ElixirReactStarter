@@ -2,7 +2,7 @@ defmodule ElixirReactStarterWeb.Plugs.SharedData do
   @moduledoc """
   Inertia plug that assigns the props every page receives:
 
-    * `current_user` — `%{id, email, locale}`, or `nil` when anonymous.
+    * `current_user` — `UserJSON.data/1`, or `nil` when anonymous.
     * `locale` — the request locale resolved by `Plugs.Locale`.
     * `socket_token` — a short-lived signed token the React realtime
       provider hands to `Phoenix.Socket` on connect; `nil` when
@@ -18,6 +18,7 @@ defmodule ElixirReactStarterWeb.Plugs.SharedData do
   import Inertia.Controller
 
   alias ElixirReactStarterWeb.Endpoint
+  alias ElixirReactStarterWeb.UserJSON
   alias ElixirReactStarterWeb.UserSocket
 
   def init(opts), do: opts
@@ -33,17 +34,11 @@ defmodule ElixirReactStarterWeb.Plugs.SharedData do
       :sentry_client,
       Application.get_env(:elixir_react_starter, :sentry_client)
     )
-    |> assign_prop(:current_user, fn -> serialize_user(user) end)
+    |> assign_prop(:current_user, fn -> user && UserJSON.data(user) end)
     |> assign_prop(:locale, conn.assigns.locale)
     # Sign only when the response includes the token. Redirects and partial
     # reloads that omit it need no new token.
     |> assign_prop(:socket_token, fn -> socket_token_for(user) end)
-  end
-
-  defp serialize_user(nil), do: nil
-
-  defp serialize_user(user) do
-    %{id: user.id, email: user.email, locale: user.locale}
   end
 
   # Signs a short-lived token the React realtime provider hands to
