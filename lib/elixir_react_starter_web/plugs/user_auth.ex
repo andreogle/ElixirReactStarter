@@ -7,7 +7,7 @@ defmodule ElixirReactStarterWeb.UserAuth do
 
     * `fetch_current_user/2` — resolves the session token to a user
       (sliding the 60-day expiry forward on activity) and assigns
-      `:current_user` and `:locale`.
+      `:current_user`.
     * `require_authenticated_user/2` — gate for authenticated routes;
       redirects to `/login`, stashing the requested GET path so log-in
       can return the user there afterwards.
@@ -23,11 +23,6 @@ defmodule ElixirReactStarterWeb.UserAuth do
   open redirects, and only GET requests are stored so a redirect can't
   replay a state-changing action.
 
-  ## Locale precedence
-
-  `fetch_current_user/2` resolves the request locale as: `user.locale`
-  (authenticated) → `locale` cookie → first supported `Accept-Language`
-  match → the configured default, then hands it to Gettext.
   """
 
   import Plug.Conn
@@ -47,57 +42,19 @@ defmodule ElixirReactStarterWeb.UserAuth do
   # them to /login. Read once by `log_in_user/2`, then cleared by
   # `renew_session/1` (which wipes the whole session).
   @return_to_key "user_return_to"
-  @supported_locales Application.compile_env(:elixir_react_starter, :supported_locales, ["en"])
-  @default_locale Application.compile_env(:elixir_react_starter, :default_locale, "en")
 
   # =============================================================================
   # Plugs
   # =============================================================================
   @doc """
   Reads the session token and assigns the current user (or nil) to the
-  conn. Resolves the request locale and hands it to Gettext.
+  conn. Tags Sentry events from this request with the user's id.
   """
   def fetch_current_user(conn, _opts) do
     token = get_session(conn, @session_key)
     user = token && Accounts.get_user_by_session_token(token)
-    conn = fetch_cookies(conn)
-    locale = request_locale(conn, user)
-    _ = Gettext.put_locale(ElixirReactStarterWeb.Gettext, locale)
     Sentry.Context.set_user_context(%{id: user && user.id})
-
-    conn
-    |> assign(:current_user, user)
-    |> assign(:locale, locale)
-  end
-
-  # Precedence:
-  #   1. user.locale — persisted preference, follows authenticated
-  #      users across devices and sessions.
-  #   2. "locale" cookie — anonymous users' last choice; also persists
-  #      across logout so the next visit honours it.
-  #   3. Accept-Language header — first supported-locale match.
-  #   4. @default_locale fallback.
-  defp request_locale(_conn, %{locale: locale}) when locale in @supported_locales, do: locale
-
-  defp request_locale(conn, _user) do
-    case conn.cookies["locale"] do
-      locale when locale in @supported_locales ->
-        locale
-
-      _ ->
-        case get_req_header(conn, "accept-language") do
-          [header | _] -> parse_accept_language(header)
-          _ -> @default_locale
-        end
-    end
-  end
-
-  defp parse_accept_language(header) do
-    header
-    |> String.split(",")
-    |> Enum.map(&String.trim/1)
-    |> Enum.map(fn tag -> tag |> String.split(";") |> List.first() |> String.slice(0, 2) end)
-    |> Enum.find(@default_locale, &(&1 in @supported_locales))
+    assign(conn, :current_user, user)
   end
 
   @doc """

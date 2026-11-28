@@ -27,3 +27,17 @@ ends with `mix precommit` green and its own commit.
   references web (except Gettext), web never touches `Repo` (except the
   readiness probe), only `LocalPath` reads `Referer`. ADR 0001.
 - Verified: rules fail when their exceptions are removed. `mix precommit` green.
+
+## Round 2 — locale (B2)
+
+- `ElixirReactStarter.Locale`: the only reader of `:supported_locales` and
+  `:default_locale` (`supported/0`, `default/0`, guard `is_supported/1`).
+  `User`, `LocaleController`, `SharedData`, root layout migrated; three
+  `compile_env` copies and two hardcoded `"en"` fallbacks deleted.
+- `ElixirReactStarterWeb.Plugs.Locale`: request-locale resolution moved out of
+  `UserAuth` (auth plug now only does auth + Sentry user context); owns the
+  `locale` cookie name and lifetime (`put_cookie/2`). Router runs it right
+  after `fetch_current_user`.
+- Locale precedence tests moved from `user_auth_test` to `plugs/locale_test`
+  (plus a no-supported-language case and a cookie-attributes case).
+- New architecture rule: only `Locale` reads the locale config keys.

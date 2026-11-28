@@ -129,8 +129,9 @@ The template already includes these — extend them, don't rebuild them.
 **Realtime** (`ElixirReactStarterWeb.{UserSocket, GlobalChannel, UserChannel}` + `assets/js/realtime/`)
 - Token-authed socket at `/socket`. The provider (mounted in `app-providers.tsx`) auto-joins `global` and `user:<id>` and survives Inertia navigation (keyed on user id, not the rotating token). Hooks: `useConnectionStatus`, `useGlobalChannel`, `useUserChannel`, `useChannel`, `use{Global,User}Event`, `pushChannel`
 
-**Locale** (`ElixirReactStarterWeb.LocaleController`, `PUT /locale`)
-- Precedence: `user.locale` (authed) → `locale` cookie (anonymous, 1-year) → `Accept-Language` → `:default_locale`. The public endpoint sets the cookie and, when signed in, also writes `user.locale`. Frontend strings go through `react-i18next` (`useTranslation`); locale files are `assets/js/i18n/locales/{en,es}.ts`
+**Locale** (`ElixirReactStarter.Locale`, `ElixirReactStarterWeb.Plugs.Locale`, `LocaleController` at `PUT /locale`)
+- `ElixirReactStarter.Locale` is the only reader of `:supported_locales` / `:default_locale` (`supported/0`, `default/0`, guard `is_supported/1`); an architecture test enforces it.
+- `Plugs.Locale` resolves the request locale with precedence `user.locale` (authed) → `locale` cookie (anonymous, 1-year) → `Accept-Language` → default, and owns the cookie (`put_cookie/2`). The public endpoint sets the cookie and, when signed in, also writes `user.locale`. Frontend strings go through `react-i18next` (`useTranslation`); locale files are `assets/js/i18n/locales/{en,es}.ts`
 
 **Theme** (`assets/js/theme.ts`, `ThemeToggle`)
 - light / dark / system, stored in a `theme` cookie. An inline bootstrap in `root.html.heex` applies the `dark` class before first paint (no flash). Dark mode is class-based (`@custom-variant dark`)

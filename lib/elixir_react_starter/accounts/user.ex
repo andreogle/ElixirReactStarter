@@ -13,18 +13,18 @@ defmodule ElixirReactStarter.Accounts.User do
 
   use Gettext, backend: ElixirReactStarterWeb.Gettext
 
+  alias ElixirReactStarter.Locale
+
   @type t :: %__MODULE__{}
 
   @primary_key {:id, ElixirReactStarter.Ecto.UUIDv7, autogenerate: true}
   @foreign_key_type ElixirReactStarter.Ecto.UUIDv7
 
-  @supported_locales Application.compile_env(:elixir_react_starter, :supported_locales, ["en"])
-
   schema "users" do
     field :email, :string, redact: true
     field :password, :string, virtual: true, redact: true
     field :hashed_password, :string, redact: true
-    field :locale, :string, default: "en"
+    field :locale, :string, default: Locale.default()
     field :confirmed_at, :utc_datetime
 
     timestamps(type: :utc_datetime)
@@ -32,7 +32,7 @@ defmodule ElixirReactStarter.Accounts.User do
 
   @doc """
   Changeset for creating a user with email and password. Locale is
-  optional; defaults to "en" via the schema.
+  optional; defaults to `ElixirReactStarter.Locale.default/0` via the schema.
   """
   def registration_changeset(user, attrs) do
     user
@@ -66,7 +66,7 @@ defmodule ElixirReactStarter.Accounts.User do
 
   @doc """
   Changeset for updating only the locale. Rejects values that aren't
-  in `:supported_locales`.
+  in `ElixirReactStarter.Locale.supported/0`.
   """
   def locale_changeset(user, attrs) do
     user
@@ -121,7 +121,7 @@ defmodule ElixirReactStarter.Accounts.User do
   end
 
   defp validate_locale(changeset) do
-    validate_inclusion(changeset, :locale, @supported_locales,
+    validate_inclusion(changeset, :locale, Locale.supported(),
       message: dgettext("errors", "is not a supported locale")
     )
   end

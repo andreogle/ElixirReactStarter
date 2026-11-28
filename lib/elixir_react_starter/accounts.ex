@@ -139,7 +139,7 @@ defmodule ElixirReactStarter.Accounts do
   # =============================================================================
   @doc """
   Updates the user's preferred locale. Rejects values that aren't in
-  `:supported_locales`.
+  `ElixirReactStarter.Locale.supported/0`.
   """
   def update_user_locale(user, attrs) do
     user

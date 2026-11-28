@@ -51,6 +51,22 @@ defmodule ElixirReactStarter.ArchitectureTest do
              Enum.join(offenders, "\n")
   end
 
+  test "only ElixirReactStarter.Locale reads the locale config" do
+    # i18n.check is a build-time Mix task; it reads config before the app compiles.
+    offenders =
+      for path <-
+            files("lib/**/*.ex",
+              except: ["lib/elixir_react_starter/locale.ex", "lib/mix/tasks/i18n_check.ex"]
+            ),
+          atom <- atoms(path),
+          atom in [:supported_locales, :default_locale],
+          uniq: true,
+          do: path
+
+    assert offenders == [],
+           "ask ElixirReactStarter.Locale instead:\n" <> Enum.join(offenders, "\n")
+  end
+
   # ---------------------------------------------------------------------------
   # AST helpers
   # ---------------------------------------------------------------------------
@@ -62,6 +78,14 @@ defmodule ElixirReactStarter.ArchitectureTest do
   defp aliases(path) do
     collect(path, fn
       {:__aliases__, _, segments} -> {:ok, segments}
+      _node -> :skip
+    end)
+  end
+
+  # Every atom literal in the file.
+  defp atoms(path) do
+    collect(path, fn
+      atom when is_atom(atom) -> {:ok, atom}
       _node -> :skip
     end)
   end

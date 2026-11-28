@@ -16,24 +16,19 @@ defmodule ElixirReactStarterWeb.LocaleController do
 
   use ElixirReactStarterWeb, :controller
 
+  import ElixirReactStarter.Locale, only: [is_supported: 1]
+
   alias ElixirReactStarter.Accounts
   alias ElixirReactStarterWeb.LocalPath
+  alias ElixirReactStarterWeb.Plugs.Locale
 
   action_fallback ElixirReactStarterWeb.FallbackController
 
-  @supported_locales Application.compile_env(:elixir_react_starter, :supported_locales, ["en"])
-  # 1 year, in seconds.
-  @cookie_max_age 60 * 60 * 24 * 365
-
-  def update(conn, %{"locale" => locale}) when locale in @supported_locales do
+  def update(conn, %{"locale" => locale}) when is_supported(locale) do
     case maybe_update_user(conn.assigns[:current_user], locale) do
       :ok ->
         conn
-        |> put_resp_cookie("locale", locale,
-          max_age: @cookie_max_age,
-          http_only: false,
-          same_site: "Lax"
-        )
+        |> Locale.put_cookie(locale)
         |> redirect(to: LocalPath.referer(conn) || ~p"/")
 
       {:error, _changeset} ->

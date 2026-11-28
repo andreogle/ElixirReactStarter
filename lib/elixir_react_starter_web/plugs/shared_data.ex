@@ -3,7 +3,7 @@ defmodule ElixirReactStarterWeb.Plugs.SharedData do
   Inertia plug that assigns the props every page receives:
 
     * `current_user` — `%{id, email, locale}`, or `nil` when anonymous.
-    * `locale` — the resolved request locale (defaults to `"en"`).
+    * `locale` — the request locale resolved by `Plugs.Locale`.
     * `socket_token` — a short-lived signed token the React realtime
       provider hands to `Phoenix.Socket` on connect; `nil` when
       anonymous so the frontend skips wiring up the socket.
@@ -11,8 +11,8 @@ defmodule ElixirReactStarterWeb.Plugs.SharedData do
   The flash isn't a prop: Inertia puts `conn.assigns.flash` on the page
   object itself (`page.flash` on the frontend).
 
-  Runs after `:fetch_current_user` in the browser pipeline so
-  `conn.assigns[:current_user]` and `:locale` are populated.
+  Runs after `:fetch_current_user` and `Plugs.Locale` in the browser
+  pipeline so `conn.assigns[:current_user]` and `:locale` are populated.
   """
 
   import Inertia.Controller
@@ -34,7 +34,7 @@ defmodule ElixirReactStarterWeb.Plugs.SharedData do
       Application.get_env(:elixir_react_starter, :sentry_client)
     )
     |> assign_prop(:current_user, fn -> serialize_user(user) end)
-    |> assign_prop(:locale, conn.assigns[:locale] || "en")
+    |> assign_prop(:locale, conn.assigns.locale)
     # Sign only when the response includes the token. Redirects and partial
     # reloads that omit it need no new token.
     |> assign_prop(:socket_token, fn -> socket_token_for(user) end)
