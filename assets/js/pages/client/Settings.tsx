@@ -1,5 +1,5 @@
 import { useForm, usePage } from '@inertiajs/react';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AlertDialog,
@@ -11,7 +11,7 @@ import {
   AlertDialogTrigger,
 } from '../../components/AlertDialog';
 import Button from '../../components/Button';
-import { inputClass } from '../../components/ui';
+import TextField from '../../components/TextField';
 import AppLayout from '../../layouts/AppLayout';
 import { routes } from '../../routes';
 
@@ -32,7 +32,6 @@ export default function Settings() {
 
 function ChangeEmailSection() {
   const { t } = useTranslation();
-  const id = useId();
   const currentEmail = usePage().props.current_user?.email ?? '';
   const { data, setData, put, processing, errors, reset } = useForm({
     current_password: '',
@@ -54,37 +53,25 @@ function ChangeEmailSection() {
         }}
         className="space-y-4"
       >
-        <div>
-          <label htmlFor={`${id}-new_email`} className="mb-1 block text-sm">
-            {t('settings.changeEmail.newEmail')}
-          </label>
-          <input
-            id={`${id}-new_email`}
-            type="email"
-            autoComplete="email"
-            value={data.email}
-            onChange={(e) => setData('email', e.target.value)}
-            className={inputClass}
-            required
-          />
-          {errors.email ? <p className="mt-1 text-sm text-red-600">{errors.email}</p> : null}
-        </div>
+        <TextField
+          label={t('settings.changeEmail.newEmail')}
+          type="email"
+          autoComplete="email"
+          value={data.email}
+          onChange={(value) => setData('email', value)}
+          required
+          error={errors.email}
+        />
 
-        <div>
-          <label htmlFor={`${id}-email_current_password`} className="mb-1 block text-sm">
-            {t('settings.changeEmail.currentPassword')}
-          </label>
-          <input
-            id={`${id}-email_current_password`}
-            type="password"
-            autoComplete="current-password"
-            value={data.current_password}
-            onChange={(e) => setData('current_password', e.target.value)}
-            className={inputClass}
-            required
-          />
-          {errors.current_password ? <p className="mt-1 text-sm text-red-600">{errors.current_password}</p> : null}
-        </div>
+        <TextField
+          label={t('settings.changeEmail.currentPassword')}
+          type="password"
+          autoComplete="current-password"
+          value={data.current_password}
+          onChange={(value) => setData('current_password', value)}
+          required
+          error={errors.current_password}
+        />
 
         <Button type="submit" disabled={processing}>
           {t('settings.changeEmail.submit')}
@@ -96,7 +83,6 @@ function ChangeEmailSection() {
 
 function ChangePasswordSection() {
   const { t } = useTranslation();
-  const id = useId();
   const { data, setData, put, processing, errors, reset } = useForm({
     current_password: '',
     password: '',
@@ -115,38 +101,26 @@ function ChangePasswordSection() {
         }}
         className="space-y-4"
       >
-        <div>
-          <label htmlFor={`${id}-current_password`} className="mb-1 block text-sm">
-            {t('settings.changePassword.currentPassword')}
-          </label>
-          <input
-            id={`${id}-current_password`}
-            type="password"
-            autoComplete="current-password"
-            value={data.current_password}
-            onChange={(e) => setData('current_password', e.target.value)}
-            className={inputClass}
-            required
-          />
-          {errors.current_password ? <p className="mt-1 text-sm text-red-600">{errors.current_password}</p> : null}
-        </div>
+        <TextField
+          label={t('settings.changePassword.currentPassword')}
+          type="password"
+          autoComplete="current-password"
+          value={data.current_password}
+          onChange={(value) => setData('current_password', value)}
+          required
+          error={errors.current_password}
+        />
 
-        <div>
-          <label htmlFor={`${id}-password`} className="mb-1 block text-sm">
-            {t('settings.changePassword.newPassword')}
-          </label>
-          <input
-            id={`${id}-password`}
-            type="password"
-            autoComplete="new-password"
-            value={data.password}
-            onChange={(e) => setData('password', e.target.value)}
-            className={inputClass}
-            required
-            minLength={8}
-          />
-          {errors.password ? <p className="mt-1 text-sm text-red-600">{errors.password}</p> : null}
-        </div>
+        <TextField
+          label={t('settings.changePassword.newPassword')}
+          type="password"
+          autoComplete="new-password"
+          value={data.password}
+          onChange={(value) => setData('password', value)}
+          required
+          minLength={8}
+          error={errors.password}
+        />
 
         <Button type="submit" disabled={processing}>
           {t('settings.changePassword.submit')}
@@ -203,17 +177,17 @@ function DeleteAccountSection() {
             }}
             className="mt-4 space-y-3"
           >
-            <input
+            <TextField
+              label={t('settings.deleteAccount.passwordPlaceholder')}
+              hideLabel
               type="password"
               autoComplete="current-password"
               value={data.password}
-              onChange={(e) => setData('password', e.target.value)}
-              className={inputClass}
+              onChange={(value) => setData('password', value)}
               placeholder={t('settings.deleteAccount.passwordPlaceholder')}
               required
-              aria-label={t('settings.deleteAccount.passwordPlaceholder')}
+              error={errors.password}
             />
-            {errors.password ? <p className="text-sm text-red-600">{errors.password}</p> : null}
 
             <AlertDialogFooter>
               <AlertDialogCancel asChild>

@@ -27,7 +27,12 @@ Rules (enforced by `test/architecture_test.exs` where noted):
 
 - `ElixirReactStarter.*` never references `ElixirReactStarterWeb.*`, except
   `Gettext` for translating changeset error messages. *(enforced)*
-- Controllers call contexts, not `Repo`. *(enforced)*
+- Web modules call contexts, not `Repo`. *(enforced)*
+- Only `LocalPath` reads `Referer`; only `Locale` reads the locale config;
+  only `Email.deliver/1` calls the mailer; no ad-hoc serializers outside
+  `*_json.ex`. *(enforced)*
+- Pages and layouts render form fields through `TextField`. *(enforced by
+  `assets/js/architecture.test.ts`)*
 - The frontend reaches the server only through Inertia props, `routes.ts`, and
   the realtime socket. It has no knowledge of server modules.
 
@@ -36,7 +41,7 @@ Rules (enforced by `test/architecture_test.exs` where noted):
 | Concept | Owner (single source of truth) | Consumers |
 | --- | --- | --- |
 | User record, password hashing, validation | `Accounts.User` | `Accounts` |
-| Token shapes, hashing, expiry windows | `Accounts.UserToken` | `Accounts` |
+| Token shapes, hashing, expiry windows, allowed link-token contexts | `Accounts.UserToken` | `Accounts` |
 | Account flows (register, confirm, reset, change email/password, delete) | `Accounts` | `AuthController`, `SettingsController`, `E2EFixtures` |
 | Session cookie, log in/out, auth gates | `ElixirReactStarterWeb.UserAuth` | router, controllers, `ConnCase` |
 | Supported / default locales | `ElixirReactStarter.Locale` (reads `:supported_locales`, `:default_locale`) | `User`, `Plugs.Locale`, `LocaleController`, `SharedData` |
@@ -44,7 +49,7 @@ Rules (enforced by `test/architecture_test.exs` where noted):
 | Safe redirect targets (`Referer`, return-to) | `ElixirReactStarterWeb.LocalPath` | `UserAuth`, `LocaleController`, `FallbackController` |
 | User wire shape sent to the frontend | `ElixirReactStarterWeb.UserJSON` | `Plugs.SharedData` |
 | Shared Inertia props | `Plugs.SharedData` | every page (`types/inertia.d.ts` mirrors it) |
-| Transactional email content | `ElixirReactStarterWeb.Email` + `email_html/` / `email_text/` templates | controllers |
+| Transactional email content and delivery | `ElixirReactStarterWeb.Email` (+ `email_html/` / `email_text/` templates); `Email.deliver/1` is the only caller of `Mailer` | controllers |
 | Rate limits | `Plugs.RateLimit` (backed by `ElixirReactStarter.RateLimit`) | `AuthController` |
 | CSP | `Plugs.ContentSecurityPolicy` (+ `:csp_extra_sources`) | router `:csp` pipeline |
 | Client IP behind proxies | `Plugs.ClientIp` | endpoint |

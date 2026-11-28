@@ -81,3 +81,19 @@ ends with `mix precommit` green and its own commit.
 - New architecture rule: only `Email` references `Mailer`.
 - Not covered by a test: the error-log branch (the Swoosh test adapter cannot
   fail a delivery).
+
+## Round 6 — form fields (F1, T2)
+
+- `components/TextField.tsx`: label + input + error, with `aria-invalid` and
+  `aria-describedby` linking the error to its input (previously missing on
+  every form, against the a11y rule), and `hideLabel` for the delete-account
+  dialog. Owns the input styling; `components/ui.ts` deleted.
+- Migrated all 11 fields on 6 pages (Login, Register, ForgotPassword,
+  ResendConfirmation, ResetPassword, Settings). Pages no longer call `useId`.
+  Every field now shows its server error; Login's password and the two
+  email-only forms used to drop theirs.
+- `assets/js/architecture.test.ts` (runs in `npm run test:unit`, so in
+  `mix lint`): pages and layouts may not render raw `<input>`/`<label>`/`<textarea>`.
+- Verified in a browser: `scripts/e2e` for login, registration, email
+  confirmation, resend confirmation, reset password, change email, change
+  password, delete account — 14 specs, all passing.

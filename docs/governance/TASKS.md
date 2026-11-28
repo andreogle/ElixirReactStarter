@@ -21,7 +21,7 @@ decision — see the bottom section), `rejected` (with the reason).
 
 | # | Finding | Fix | Status |
 | --- | --- | --- | --- |
-| F1 | The label + input + error triad is hand-written 11 times across 6 pages. Errors are not linked to inputs (`aria-invalid`, `aria-describedby` missing), against the a11y rule | `components/TextField.tsx`; migrate every page; delete `components/ui.ts` | todo |
+| F1 | The label + input + error triad is hand-written 11 times across 6 pages. Errors are not linked to inputs (`aria-invalid`, `aria-describedby` missing), against the a11y rule | `components/TextField.tsx`; migrate every page; delete `components/ui.ts` | done — `refactor: build every form field with TextField` |
 | F2 | `LocaleSelector` hand-rolls a `ChevronDown` SVG (lucide ships one, `AppLayout` uses it) and has an untranslated `aria-label="Change language"` | Use lucide `ChevronDown`; `t('common.changeLanguage')` | todo |
 | F3 | Frontend locale list exists twice: `i18n/index.ts` resources and `LocaleSelector`'s list | Low value — `mix i18n.check` already catches locale-file drift | todo |
 | F4 | `components/syncLocale.ts` is not a component (rule: `components/` holds UI primitives) | Move to `i18n/syncLocale.ts` | todo |
@@ -31,7 +31,7 @@ decision — see the bottom section), `rejected` (with the reason).
 | # | Finding | Fix | Status |
 | --- | --- | --- | --- |
 | T1 | Layering rules (domain never depends on web; controllers never touch `Repo`) are unwritten and unchecked | `test/architecture_test.exs` (AST-based), ADR 0001 | done — same commit as B1 |
-| T2 | No machine check that pages use `TextField` instead of raw inputs | Architecture contract test | todo |
+| T2 | No machine check that pages use `TextField` instead of raw inputs | `assets/js/architecture.test.ts` | done — same commit as F1 |
 | T3 | No architecture map for agents to find owners of a concept | `docs/architecture.md` | todo |
 
 ## Pending confirmation (product / breaking decisions)
