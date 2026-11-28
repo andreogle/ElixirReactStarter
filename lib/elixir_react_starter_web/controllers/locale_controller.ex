@@ -17,6 +17,7 @@ defmodule ElixirReactStarterWeb.LocaleController do
   use ElixirReactStarterWeb, :controller
 
   alias ElixirReactStarter.Accounts
+  alias ElixirReactStarterWeb.LocalPath
 
   action_fallback ElixirReactStarterWeb.FallbackController
 
@@ -33,7 +34,7 @@ defmodule ElixirReactStarterWeb.LocaleController do
           http_only: false,
           same_site: "Lax"
         )
-        |> redirect(to: safe_referer(List.first(get_req_header(conn, "referer"))))
+        |> redirect(to: LocalPath.referer(conn) || ~p"/")
 
       {:error, _changeset} ->
         {:error, {:bad_request, dgettext("app", "Unsupported locale")}}
@@ -50,15 +51,6 @@ defmodule ElixirReactStarterWeb.LocaleController do
     case Accounts.update_user_locale(user, %{locale: locale}) do
       {:ok, _user} -> :ok
       {:error, changeset} -> {:error, changeset}
-    end
-  end
-
-  defp safe_referer(nil), do: ~p"/"
-
-  defp safe_referer(referer) do
-    case URI.parse(referer) do
-      %URI{path: "/" <> _ = path} -> path
-      _ -> ~p"/"
     end
   end
 end

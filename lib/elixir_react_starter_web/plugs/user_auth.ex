@@ -40,6 +40,7 @@ defmodule ElixirReactStarterWeb.UserAuth do
     router: ElixirReactStarterWeb.Router
 
   alias ElixirReactStarter.Accounts
+  alias ElixirReactStarterWeb.LocalPath
 
   @session_key "user_token"
   # Where we stash the URL the user was trying to reach when we bounced
@@ -122,22 +123,10 @@ defmodule ElixirReactStarterWeb.UserAuth do
 
   defp maybe_store_return_to(%Plug.Conn{method: "GET"} = conn) do
     path = current_path(conn)
-    if local_path?(path), do: put_session(conn, @return_to_key, path), else: conn
+    if LocalPath.local?(path), do: put_session(conn, @return_to_key, path), else: conn
   end
 
   defp maybe_store_return_to(conn), do: conn
-
-  # Local paths only: must start with "/" but not "//" (protocol-relative
-  # URLs like "//evil.com/path" parse as the host "evil.com", which the
-  # browser would treat as an external redirect).
-  defp local_path?("//" <> _), do: false
-
-  defp local_path?("/" <> _ = path) do
-    # Reject characters a browser removes or reinterprets as URL separators.
-    not String.contains?(path, ["\\", "/%09", "/\t", "\n", "\r"])
-  end
-
-  defp local_path?(_), do: false
 
   @doc """
   Redirects authenticated users away from guest-only pages (login,
@@ -167,7 +156,7 @@ defmodule ElixirReactStarterWeb.UserAuth do
   def log_in_user(conn, user) do
     token = Accounts.generate_user_session_token(user)
     return_to = get_session(conn, @return_to_key)
-    redirect_path = if local_path?(return_to), do: return_to, else: ~p"/dashboard"
+    redirect_path = if LocalPath.local?(return_to), do: return_to, else: ~p"/dashboard"
 
     conn
     |> renew_session()

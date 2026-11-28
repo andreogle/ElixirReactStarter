@@ -14,3 +14,16 @@ ends with `mix precommit` green and its own commit.
   parity). Remaining entropy is concentrated in cross-cutting concepts that
   are spread over several modules (locale, safe redirects, session key) and
   in repeated form markup on the frontend.
+
+## Round 1 — safe redirects (B1, T1)
+
+- Added `ElixirReactStarterWeb.LocalPath` (`local?/1`, `referer/1`). Migrated
+  `UserAuth`, `LocaleController`, `FallbackController`; deleted their three
+  private validators.
+- Behaviour change (security fix): the two referer-based redirects used to
+  accept `//host/...` paths, which made Phoenix raise (500). They now fall
+  back to `/` like any other non-local referer.
+- Added `test/architecture_test.exs` with three rules: domain never
+  references web (except Gettext), web never touches `Repo` (except the
+  readiness probe), only `LocalPath` reads `Referer`. ADR 0001.
+- Verified: rules fail when their exceptions are removed. `mix precommit` green.

@@ -8,10 +8,12 @@ defmodule ElixirReactStarterWeb.FallbackController do
 
   use ElixirReactStarterWeb, :controller
 
+  alias ElixirReactStarterWeb.LocalPath
+
   def call(conn, {:error, %Ecto.Changeset{} = changeset}) do
     # Per CLAUDE.md, validation errors should redirect — this fallback
     # only fires when the action forgot to handle it explicitly.
-    back = referer_path(conn) || ~p"/"
+    back = LocalPath.referer(conn) || ~p"/"
 
     conn
     |> assign_errors(changeset)
@@ -41,16 +43,5 @@ defmodule ElixirReactStarterWeb.FallbackController do
     conn
     |> put_flash(:error, message)
     |> redirect(to: ~p"/")
-  end
-
-  # Trust only same-host paths starting with `/` (see CLAUDE.md security
-  # rules on user-controlled redirect targets).
-  defp referer_path(conn) do
-    with [referer | _] <- get_req_header(conn, "referer"),
-         %URI{path: "/" <> _ = path} <- URI.parse(referer) do
-      path
-    else
-      _ -> nil
-    end
   end
 end

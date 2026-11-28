@@ -8,7 +8,7 @@ decision — see the bottom section), `rejected` (with the reason).
 
 | # | Finding | Fix | Status |
 | --- | --- | --- | --- |
-| B1 | Three "safe redirect" implementations with different strictness: `UserAuth.local_path?/1` rejects `//`, `\`, tabs, newlines; `LocaleController.safe_referer/1` and `FallbackController.referer_path/1` only check for a leading `/` | One `ElixirReactStarterWeb.LocalPath` module; all three callers use it | todo |
+| B1 | Three "safe redirect" implementations with different strictness: `UserAuth.local_path?/1` rejects `//`, `\`, tabs, newlines; `LocaleController.safe_referer/1` and `FallbackController.referer_path/1` only check for a leading `/` | One `ElixirReactStarterWeb.LocalPath` module; all three callers use it | done — `refactor: route every redirect check through LocalPath` |
 | B2 | Locale concept spread over five modules: `:supported_locales` read by `User`, `UserAuth`, `LocaleController`; `"en"` fallback hardcoded in `SharedData`; `"locale"` cookie written by `LocaleController`, read by `UserAuth`; locale resolution lives inside the auth plug | `ElixirReactStarter.Locale` (list, default, guard) + `Plugs.Locale` (resolution, cookie) | todo |
 | B3 | `SharedData.serialize_user/1` is an ad-hoc serializer, against the `*_json.ex` rule | `UserJSON.data/1` | todo |
 | B4 | `SettingsController` writes the `"user_token"` session key itself; `UserAuth` owns it | `UserAuth.renew_user_session/2`, used by `log_in_user/2`, `SettingsController`, `ConnCase` | todo |
@@ -30,7 +30,7 @@ decision — see the bottom section), `rejected` (with the reason).
 
 | # | Finding | Fix | Status |
 | --- | --- | --- | --- |
-| T1 | Layering rules (domain never depends on web; controllers never touch `Repo`) are unwritten and unchecked | `test/architecture_test.exs` (AST-based) | todo |
+| T1 | Layering rules (domain never depends on web; controllers never touch `Repo`) are unwritten and unchecked | `test/architecture_test.exs` (AST-based), ADR 0001 | done — same commit as B1 |
 | T2 | No machine check that pages use `TextField` instead of raw inputs | Architecture contract test | todo |
 | T3 | No architecture map for agents to find owners of a concept | `docs/architecture.md` | todo |
 
