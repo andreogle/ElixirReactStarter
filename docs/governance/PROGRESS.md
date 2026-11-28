@@ -54,3 +54,15 @@ ends with `mix precommit` green and its own commit.
   caller (add them with the first JSON API).
 - New architecture rule: no `serialize*` functions or `*Serializer`/`*Props`
   modules in the web layer.
+
+## Round 4 — link tokens (B5)
+
+- `UserToken.build_link_token/3` (optional `sent_to`) replaces the
+  near-duplicate `build_email_change_token/2`; one private `hash/1` replaces
+  five inline `:crypto.hash(:sha3_256, …)` calls. Token format, hashing and
+  stored context strings are unchanged, so existing tokens stay valid.
+- Context strings are now a closed list. `UserToken` guards on all three;
+  `Accounts.generate_user_link_token/2` / `verify_user_link_token/2` accept
+  only the two emailed contexts. A misspelt context raises
+  `FunctionClauseError` instead of minting a token nothing will verify
+  (regression test added).
