@@ -22,9 +22,9 @@ decision — see the bottom section), `rejected` (with the reason).
 | # | Finding | Fix | Status |
 | --- | --- | --- | --- |
 | F1 | The label + input + error triad is hand-written 11 times across 6 pages. Errors are not linked to inputs (`aria-invalid`, `aria-describedby` missing), against the a11y rule | `components/TextField.tsx`; migrate every page; delete `components/ui.ts` | done — `refactor: build every form field with TextField` |
-| F2 | `LocaleSelector` hand-rolls a `ChevronDown` SVG (lucide ships one, `AppLayout` uses it) and has an untranslated `aria-label="Change language"` | Use lucide `ChevronDown`; `t('common.changeLanguage')` | todo |
-| F3 | Frontend locale list exists twice: `i18n/index.ts` resources and `LocaleSelector`'s list | Low value — `mix i18n.check` already catches locale-file drift | todo |
-| F4 | `components/syncLocale.ts` is not a component (rule: `components/` holds UI primitives) | Move to `i18n/syncLocale.ts` | todo |
+| F2 | `LocaleSelector` hand-rolls a `ChevronDown` SVG (lucide ships one, `AppLayout` uses it) and has an untranslated `aria-label="Change language"` | Use lucide `ChevronDown`; `t('common.changeLanguage')` | done — `refactor: translate the locale switcher and use lucide's chevron` |
+| F3 | Frontend locale list exists twice: `i18n/index.ts` resources and `LocaleSelector`'s list | Leave: `i18n/index.ts` registers translations, `LocaleSelector` holds display names and flags — different data. A locale missing from either shows up at once in the UI, and `mix i18n.check` already catches locale-file drift | rejected |
+| F4 | `components/syncLocale.ts` is not a component (rule: `components/` holds UI primitives) | Move to `i18n/syncLocale.ts` | done — same commit as F2 |
 
 ## Tooling / enforcement
 

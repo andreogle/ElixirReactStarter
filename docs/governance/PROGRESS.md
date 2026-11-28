@@ -97,3 +97,13 @@ ends with `mix precommit` green and its own commit.
 - Verified in a browser: `scripts/e2e` for login, registration, email
   confirmation, resend confirmation, reset password, change email, change
   password, delete account — 14 specs, all passing.
+
+## Round 7 — locale switcher (F2, F4; F3 rejected)
+
+- `LocaleSelector`: deleted its hand-rolled chevron SVG for lucide's
+  `ChevronDown` (the one `AppLayout` already uses); the trigger's
+  `aria-label` was hardcoded English and is now `t('common.changeLanguage')`
+  (en + es keys added).
+- `syncLocale.ts` moved from `components/` (UI primitives) to `i18n/`, next
+  to the i18next setup it drives.
+- Verified: `scripts/e2e locale` passes; `mix i18n.check` green.

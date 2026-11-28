@@ -15,6 +15,7 @@ export default {
     themeLight: 'Light',
     themeDark: 'Dark',
     themeSystem: 'System',
+    changeLanguage: 'Change language',
   },
   error: {
     title: 'Something went wrong',
