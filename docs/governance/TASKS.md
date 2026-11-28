@@ -13,8 +13,8 @@ decision — see the bottom section), `rejected` (with the reason).
 | B3 | `SharedData.serialize_user/1` is an ad-hoc serializer, against the `*_json.ex` rule | `UserJSON.data/1` | done — `refactor: make UserAuth and UserJSON the only owners of session and user shape` |
 | B4 | `SettingsController` writes the `"user_token"` session key itself; `UserAuth` owns it | `UserAuth.put_user_session/2`, used by `log_in_user/2`, `SettingsController`, `ConnCase` | done — same commit as B3 |
 | B5 | Link-token contexts are free strings; a typo issues a token no verifier accepts. `UserToken` builds link tokens in two near-identical functions and repeats the hash 5 times | Guard contexts against a closed list; one link-token builder; one `hash/1` | done — `refactor: guard link-token contexts and build every link token one way` |
-| B6 | Mail delivery: `Email.x(...) \|> Mailer.deliver()` inline in two controllers, with the "fire and forget" rule stated once in a private helper; `Email` logs "Sending …" at build time, before (and regardless of) delivery | `Email.deliver/1` wrapper owning delivery + logging | todo |
-| B7 | `AuthController` repeats the "invalid or expired reset link" redirect three times; `SettingsController` repeats the email-change failure redirect twice | One private helper per controller | todo |
+| B6 | Mail delivery: `Email.x(...) \|> Mailer.deliver()` inline in two controllers, with the "fire and forget" rule stated once in a private helper; `Email` logs "Sending …" at build time, before (and regardless of) delivery | `Email.deliver/1` wrapper owning delivery + logging | done — `refactor: send all mail through Email.deliver/1` |
+| B7 | `AuthController` repeats the "invalid or expired reset link" redirect three times; `SettingsController` repeats the email-change failure redirect twice | One private helper per controller | done — same commit as B6 |
 | B8 | `FallbackController` clauses for `:unauthorized`, `:bad_request`, `:not_found`, changeset have no producer in the app today | Keep: they pair with `Context`'s `*_ok` functions and are the template's documented extension point | rejected |
 
 ## Frontend

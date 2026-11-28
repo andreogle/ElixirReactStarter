@@ -66,3 +66,18 @@ ends with `mix precommit` green and its own commit.
   only the two emailed contexts. A misspelt context raises
   `FunctionClauseError` instead of minting a token nothing will verify
   (regression test added).
+
+## Round 5 — mail delivery (B6, B7)
+
+- `Email.deliver/1` is the single path to `Mailer`: sends, logs the outcome
+  with the recipient redacted, always returns `:ok` (fire-and-forget is now a
+  property of the function, not a comment in one caller).
+- Fixes two observability defects: the builders logged "Sending …" whether
+  or not anything was sent, and delivery errors were discarded with `_ =`
+  (the old comment claimed "the mailer logs failures"; Swoosh does not).
+  Failures now log at error level, which the Sentry logger handler captures.
+- Repeated "invalid link" redirects collapsed into one private helper per
+  controller (3 → 1 in `AuthController`, 2 → 1 in `SettingsController`).
+- New architecture rule: only `Email` references `Mailer`.
+- Not covered by a test: the error-log branch (the Swoosh test adapter cannot
+  fail a delivery).

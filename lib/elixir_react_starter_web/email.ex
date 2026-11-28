@@ -40,6 +40,7 @@ defmodule ElixirReactStarterWeb.Email do
     router: ElixirReactStarterWeb.Router
 
   alias ElixirReactStarter.Log
+  alias ElixirReactStarter.Mailer
   alias ElixirReactStarterWeb.EmailHTML
   alias ElixirReactStarterWeb.EmailText
   alias ElixirReactStarterWeb.Endpoint
@@ -65,8 +66,6 @@ defmodule ElixirReactStarterWeb.Email do
       ignore:
         dgettext("app", "If you didn't create this account, you can safely ignore this email.")
     }
-
-    Logger.info("Sending confirmation email to #{Log.redact_email(email)}")
 
     new()
     |> to(email)
@@ -97,8 +96,6 @@ defmodule ElixirReactStarterWeb.Email do
       security: dgettext("app", "For your security, never share this link with anyone.")
     }
 
-    Logger.info("Sending password reset email to #{Log.redact_email(email)}")
-
     new()
     |> to(email)
     |> from(@from)
@@ -126,8 +123,6 @@ defmodule ElixirReactStarterWeb.Email do
       ignore:
         dgettext("app", "If you didn't request this change, you can safely ignore this email.")
     }
-
-    Logger.info("Sending email-change confirmation to #{Log.redact_email(new_email)}")
 
     new()
     |> to(new_email)
@@ -158,8 +153,6 @@ defmodule ElixirReactStarterWeb.Email do
         )
     }
 
-    Logger.info("Sending email-change notification to #{Log.redact_email(old_email)}")
-
     new()
     |> to(old_email)
     |> from(@from)
@@ -167,6 +160,33 @@ defmodule ElixirReactStarterWeb.Email do
     |> html_body(render_to_string(EmailHTML.email_change_notification(assigns)))
     |> text_body(render_to_string(EmailText.email_change_notification(assigns)))
   end
+
+  @doc """
+  Sends `email` and logs the outcome (recipient redacted). The only path
+  from the web layer to the mailer.
+
+  Fire-and-forget: always returns `:ok`, because a delivery failure must not
+  stall the flow that triggered it (and, for the anti-enumeration
+  endpoints, must not change the response). Failures are logged at error
+  level, so they reach Sentry.
+  """
+  @spec deliver(Swoosh.Email.t()) :: :ok
+  def deliver(%Swoosh.Email{} = email) do
+    recipient = email.to |> List.first() |> recipient_for_log()
+
+    case Mailer.deliver(email) do
+      {:ok, _metadata} ->
+        Logger.info("Sent \"#{email.subject}\" to #{recipient}")
+
+      {:error, reason} ->
+        Logger.error("Failed to send \"#{email.subject}\" to #{recipient}: #{inspect(reason)}")
+    end
+
+    :ok
+  end
+
+  defp recipient_for_log({_name, address}), do: Log.redact_email(address)
+  defp recipient_for_log(_recipient), do: Log.redact_email(nil)
 
   defp render_to_string(template) do
     template

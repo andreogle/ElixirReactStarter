@@ -80,6 +80,24 @@ defmodule ElixirReactStarter.ArchitectureTest do
     assert offenders == [], "use a *_json.ex module's data/1:\n" <> Enum.join(offenders, "\n")
   end
 
+  test "only Email.deliver/1 talks to the mailer" do
+    offenders =
+      for path <-
+            files("lib/**/*.ex",
+              except: [
+                "lib/elixir_react_starter_web/email.ex",
+                "lib/elixir_react_starter/mailer.ex"
+              ]
+            ),
+          segments <- aliases(path),
+          segments in [[:Mailer], [:ElixirReactStarter, :Mailer]],
+          uniq: true,
+          do: path
+
+    assert offenders == [],
+           "send mail with ElixirReactStarterWeb.Email.deliver/1:\n" <> Enum.join(offenders, "\n")
+  end
+
   # ---------------------------------------------------------------------------
   # AST helpers
   # ---------------------------------------------------------------------------
