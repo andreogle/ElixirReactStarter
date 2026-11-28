@@ -42,53 +42,6 @@ defmodule ElixirReactStarterWeb.UserAuthTest do
 
       assert conn.assigns.current_user == nil
     end
-
-    test "assigns the request locale from Accept-Language", %{conn: conn} do
-      conn =
-        conn
-        |> put_req_header("accept-language", "es-ES,es;q=0.9,en;q=0.5")
-        |> UserAuth.fetch_current_user([])
-
-      assert conn.assigns.locale == "es"
-    end
-
-    test "falls back to the default locale without Accept-Language", %{conn: conn} do
-      conn = UserAuth.fetch_current_user(conn, [])
-      assert conn.assigns.locale == "en"
-    end
-
-    test "prefers user.locale over Accept-Language for authenticated users", %{conn: conn} do
-      es_user = :user |> build(locale: "es") |> confirmed() |> insert()
-      token = Accounts.generate_user_session_token(es_user)
-
-      conn =
-        conn
-        |> put_session(@session_key, token)
-        |> put_req_header("accept-language", "fr-FR,fr;q=0.9,en;q=0.5")
-        |> UserAuth.fetch_current_user([])
-
-      assert conn.assigns.locale == "es"
-    end
-
-    test "anonymous: locale cookie beats Accept-Language", %{conn: conn} do
-      conn =
-        conn
-        |> put_req_cookie("locale", "es")
-        |> put_req_header("accept-language", "fr-FR,fr;q=0.9,en;q=0.5")
-        |> UserAuth.fetch_current_user([])
-
-      assert conn.assigns.locale == "es"
-    end
-
-    test "anonymous: unsupported cookie value is ignored", %{conn: conn} do
-      conn =
-        conn
-        |> put_req_cookie("locale", "fr")
-        |> put_req_header("accept-language", "es-ES,es;q=0.9")
-        |> UserAuth.fetch_current_user([])
-
-      assert conn.assigns.locale == "es"
-    end
   end
 
   describe "require_authenticated_user/2" do
@@ -141,6 +94,16 @@ defmodule ElixirReactStarterWeb.UserAuthTest do
 
     test "passes through when current_user is nil", %{conn: conn} do
       conn = conn |> assign(:current_user, nil) |> UserAuth.redirect_if_user_is_authenticated([])
+      refute conn.halted
+    end
+  end
+
+  describe "put_user_session/2" do
+    test "renews the session and stores a token for the user", %{conn: conn, user: user} do
+      conn = conn |> put_session(:stale, "data") |> UserAuth.put_user_session(user)
+
+      assert get_session(conn, :stale) == nil
+      assert Accounts.get_user_by_session_token(get_session(conn, @session_key)).id == user.id
       refute conn.halted
     end
   end

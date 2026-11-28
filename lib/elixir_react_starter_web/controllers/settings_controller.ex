@@ -16,7 +16,6 @@ defmodule ElixirReactStarterWeb.SettingsController do
   use ElixirReactStarterWeb, :controller
 
   alias ElixirReactStarter.Accounts
-  alias ElixirReactStarter.Mailer
   alias ElixirReactStarterWeb.Email
   alias ElixirReactStarterWeb.UserAuth
 
@@ -37,8 +36,8 @@ defmodule ElixirReactStarterWeb.SettingsController do
         # Confirmation goes to the new address (proves ownership); the
         # old address gets a heads-up so the owner is alerted to the
         # change even if they never see the new inbox.
-        _ = Email.email_change_confirmation(new_email, raw_token) |> Mailer.deliver()
-        _ = Email.email_change_notification(user.email, new_email) |> Mailer.deliver()
+        new_email |> Email.email_change_confirmation(raw_token) |> Email.deliver()
+        user.email |> Email.email_change_notification(new_email) |> Email.deliver()
 
         conn
         |> put_flash(
@@ -83,13 +82,13 @@ defmodule ElixirReactStarterWeb.SettingsController do
         |> redirect(to: ~p"/settings")
 
       {:error, _reason} ->
-        conn
-        |> put_flash(:error, dgettext("app", "That email change link is invalid or has expired."))
-        |> redirect(to: ~p"/settings")
+        invalid_email_change_link(conn)
     end
   end
 
-  def confirm_email(conn, _params) do
+  def confirm_email(conn, _params), do: invalid_email_change_link(conn)
+
+  defp invalid_email_change_link(conn) do
     conn
     |> put_flash(:error, dgettext("app", "That email change link is invalid or has expired."))
     |> redirect(to: ~p"/settings")
@@ -110,8 +109,7 @@ defmodule ElixirReactStarterWeb.SettingsController do
         # a fresh one for the current browser so they stay logged in;
         # other devices are signed out as intended.
         conn
-        |> UserAuth.renew_session()
-        |> put_session("user_token", Accounts.generate_user_session_token(updated_user))
+        |> UserAuth.put_user_session(updated_user)
         |> put_flash(:info, dgettext("app", "Password updated."))
         |> redirect(to: ~p"/settings")
 

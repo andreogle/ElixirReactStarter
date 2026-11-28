@@ -189,6 +189,8 @@ if config_env() == :prod do
   # RENDER_GIT_COMMIT (provided at build and runtime), so neither needs to
   # be set by hand; SENTRY_RELEASE overrides it if you ever want to.
   sentry_release = System.get_env("SENTRY_RELEASE") || System.get_env("RENDER_GIT_COMMIT")
+  # Keep in sync: assets/js/ssr.tsx derives the same environment and release
+  # from the same variables for the SSR Node workers (separate runtime).
 
   if dsn = System.get_env("SENTRY_DSN") do
     config :sentry,

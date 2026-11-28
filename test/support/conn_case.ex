@@ -48,7 +48,8 @@ defmodule ElixirReactStarterWeb.ConnCase do
   scenarios).
   """
   def log_in_user(conn, user) do
-    token = ElixirReactStarter.Accounts.generate_user_session_token(user)
-    Phoenix.ConnTest.init_test_session(conn, %{"user_token" => token})
+    conn
+    |> Phoenix.ConnTest.init_test_session(%{})
+    |> ElixirReactStarterWeb.UserAuth.put_user_session(user)
   end
 end

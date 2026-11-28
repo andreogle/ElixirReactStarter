@@ -144,6 +144,18 @@ defmodule ElixirReactStarter.AccountsTest do
       refute Accounts.verify_user_link_token("garbage", "email_confirmation")
     end
 
+    test "rejects an unknown context instead of issuing an unverifiable token" do
+      user = :user |> build() |> insert()
+
+      assert_raise FunctionClauseError, fn ->
+        Accounts.generate_user_link_token(user, "pasword_reset")
+      end
+
+      assert_raise FunctionClauseError, fn ->
+        Accounts.verify_user_link_token("token", "pasword_reset")
+      end
+    end
+
     test "expired tokens are rejected", %{user: user} do
       token = Accounts.generate_user_link_token(user, "email_confirmation")
 

@@ -27,6 +27,15 @@ defmodule ElixirReactStarter.Accounts.UserToken do
   @session_refresh_after_days 1
   @link_validity_in_hours 1
 
+  # Every context a link token can carry. Guarded so a typo fails loudly
+  # instead of issuing a token no verifier will ever accept.
+  @link_contexts ~w(email_confirmation password_reset email_change)
+
+  @typedoc "Purpose of a link token. `\"email_change\"` tokens also carry `sent_to`."
+  @type link_context :: String.t()
+
+  defguardp is_link_context(context) when context in @link_contexts
+
   schema "user_tokens" do
     field :token, :binary, redact: true
     field :context, :string
@@ -54,7 +63,7 @@ defmodule ElixirReactStarter.Accounts.UserToken do
 
     {token,
      %__MODULE__{
-       token: :crypto.hash(:sha3_256, token),
+       token: hash(token),
        context: "session",
        user_id: user.id,
        refreshed_at: now
@@ -66,7 +75,7 @@ defmodule ElixirReactStarter.Accounts.UserToken do
   token is still valid (within #{@session_validity_in_days} days).
   """
   def verify_session_token_query(token) do
-    hashed = :crypto.hash(:sha3_256, token)
+    hashed = hash(token)
 
     from t in __MODULE__,
       where: t.token == ^hashed and t.context == "session",
@@ -82,7 +91,7 @@ defmodule ElixirReactStarter.Accounts.UserToken do
   inactive sessions expire after #{@session_validity_in_days} days.
   """
   def refresh_session_token_query(token) do
-    hashed = :crypto.hash(:sha3_256, token)
+    hashed = hash(token)
     now = DateTime.utc_now() |> DateTime.truncate(:second)
 
     from t in __MODULE__,
@@ -92,7 +101,7 @@ defmodule ElixirReactStarter.Accounts.UserToken do
   end
 
   # =============================================================================
-  # Email-link tokens (confirmation, password reset)
+  # Email-link tokens (confirmation, password reset, email change)
   # =============================================================================
   @doc """
   Builds a URL-safe link token for the given user and context. Returns
@@ -100,17 +109,21 @@ defmodule ElixirReactStarter.Accounts.UserToken do
   (e.g. `https://app.example/confirm-email?token=...`), the struct
   (with SHA3-256 hash) is inserted into the DB.
 
-  Context should be `"email_confirmation"` or `"password_reset"`.
+  `sent_to` is the pending new address of an `"email_change"` token, so
+  the click handler knows what to change the email to; the link is mailed
+  to that address to prove the user controls it.
   """
-  def build_link_token(user, context) do
+  @spec build_link_token(ElixirReactStarter.Accounts.User.t(), link_context(), String.t() | nil) ::
+          {String.t(), %__MODULE__{}}
+  def build_link_token(user, context, sent_to \\ nil) when is_link_context(context) do
     raw_token = @rand_size |> :crypto.strong_rand_bytes() |> Base.url_encode64(padding: false)
-    hashed = :crypto.hash(:sha3_256, raw_token)
     now = DateTime.utc_now() |> DateTime.truncate(:second)
 
     {raw_token,
      %__MODULE__{
-       token: hashed,
+       token: hash(raw_token),
        context: context,
+       sent_to: sent_to,
        user_id: user.id,
        refreshed_at: now
      }}
@@ -121,38 +134,13 @@ defmodule ElixirReactStarter.Accounts.UserToken do
   provided the token is still valid (within
   #{@link_validity_in_hours} hour).
   """
-  def verify_link_token_query(raw_token, context) when is_binary(raw_token) do
-    hashed = :crypto.hash(:sha3_256, raw_token)
-
+  def verify_link_token_query(raw_token, context)
+      when is_binary(raw_token) and is_link_context(context) do
     from t in __MODULE__,
-      where: t.token == ^hashed and t.context == ^context,
+      where: t.token == ^hash(raw_token) and t.context == ^context,
       where: t.inserted_at > ago(^@link_validity_in_hours, "hour"),
       join: u in assoc(t, :user),
       select: u
-  end
-
-  # =============================================================================
-  # Email-change tokens
-  # =============================================================================
-  @doc """
-  Builds an email-change link token. Like a regular link token but
-  stashes the requested new address in `sent_to` so the click handler
-  knows what to change the email to. The link is mailed to the *new*
-  address to prove the user controls it.
-  """
-  def build_email_change_token(user, new_email) do
-    raw_token = @rand_size |> :crypto.strong_rand_bytes() |> Base.url_encode64(padding: false)
-    hashed = :crypto.hash(:sha3_256, raw_token)
-    now = DateTime.utc_now() |> DateTime.truncate(:second)
-
-    {raw_token,
-     %__MODULE__{
-       token: hashed,
-       context: "email_change",
-       sent_to: new_email,
-       user_id: user.id,
-       refreshed_at: now
-     }}
   end
 
   @doc """
@@ -162,10 +150,9 @@ defmodule ElixirReactStarter.Accounts.UserToken do
   caller can read `sent_to`.
   """
   def verify_email_change_token_query(raw_token, user_id) when is_binary(raw_token) do
-    hashed = :crypto.hash(:sha3_256, raw_token)
-
     from t in __MODULE__,
-      where: t.token == ^hashed and t.context == "email_change" and t.user_id == ^user_id,
+      where:
+        t.token == ^hash(raw_token) and t.context == "email_change" and t.user_id == ^user_id,
       where: t.inserted_at > ago(^@link_validity_in_hours, "hour")
   end
 
@@ -178,4 +165,6 @@ defmodule ElixirReactStarter.Accounts.UserToken do
     from t in __MODULE__,
       where: t.user_id == ^user_id and t.context == ^context
   end
+
+  defp hash(token), do: :crypto.hash(:sha3_256, token)
 end

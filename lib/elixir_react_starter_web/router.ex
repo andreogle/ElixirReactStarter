@@ -12,6 +12,7 @@ defmodule ElixirReactStarterWeb.Router do
     plug :put_secure_browser_headers
     plug Inertia.Plug
     plug :fetch_current_user
+    plug ElixirReactStarterWeb.Plugs.Locale
     plug ElixirReactStarterWeb.Plugs.SharedData
   end
 

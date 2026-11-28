@@ -56,7 +56,7 @@ Dockerfile).
 
 The generator runs before both esbuild bundles in `mix assets.build` /
 `assets.deploy` (the client bundle imports `_pages.ts`, the SSR bundle imports
-`_ssr_pages.ts`), and a dev watcher (`build/watch-ssr-pages.cjs`) regenerates
+`_ssr_pages.ts`), and a dev watcher (`build/watch-generated.cjs`) regenerates
 them whenever a page file is added or removed.
 
 The browser hydrates only when the page is in `pages/ssr/` and its container

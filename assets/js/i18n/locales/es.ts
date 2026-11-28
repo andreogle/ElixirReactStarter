@@ -15,6 +15,7 @@ export default {
     themeLight: 'Claro',
     themeDark: 'Oscuro',
     themeSystem: 'Sistema',
+    changeLanguage: 'Cambiar idioma',
   },
   error: {
     title: 'Algo salió mal',

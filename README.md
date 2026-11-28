@@ -190,7 +190,8 @@ docker run -p 4000:4000 \
 `config/runtime.exs` requires `DATABASE_URL`, `MAILJET_API_KEY`, `MAILJET_SECRET`,
 and `SECRET_KEY_BASE` and will refuse to boot without them. `PHX_HOST` defaults to
 `example.com` but should always be set in production (it's used for absolute URLs
-in emails). `PORT` (default `4000`), `POOL_SIZE`, `ECTO_IPV6`,
+in emails). The email sender is the `:mail_from` config value in `config/config.exs`
+(`{name, address}`); set it per project, or per environment in that environment's config file. `PORT` (default `4000`), `POOL_SIZE`, `ECTO_IPV6`,
 `DNS_CLUSTER_QUERY`, `TRUST_PROXY_HEADERS`, `TRUSTED_PROXIES`,
 `CLIENT_IP_HEADERS`, `SSR_POOL_SIZE`
 (number of Inertia SSR Node workers, default `2`), and `NODE_OPTIONS` (set in the

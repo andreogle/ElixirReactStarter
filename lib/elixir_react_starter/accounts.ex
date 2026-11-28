@@ -30,6 +30,10 @@ defmodule ElixirReactStarter.Accounts do
   alias ElixirReactStarter.Accounts.{User, UserToken}
   alias ElixirReactStarter.Repo
 
+  # Link tokens issued by generate_user_link_token/2. Email-change tokens
+  # have their own flow (request_email_change/3, apply_email_change/2).
+  @emailed_link_contexts ~w(email_confirmation password_reset)
+
   # =============================================================================
   # Registration
   # =============================================================================
@@ -114,7 +118,7 @@ defmodule ElixirReactStarter.Accounts do
   Invalidates any previous tokens for the same user + context so a
   resend doesn't accumulate active tokens.
   """
-  def generate_user_link_token(user, context) do
+  def generate_user_link_token(user, context) when context in @emailed_link_contexts do
     Repo.delete_all(UserToken.delete_user_tokens_by_context_query(user.id, context))
 
     {raw_token, user_token} = UserToken.build_link_token(user, context)
@@ -126,20 +130,21 @@ defmodule ElixirReactStarter.Accounts do
   Verifies a raw link token for the given context. Returns the user
   if the token is valid (and not expired), or `nil` otherwise.
   """
-  def verify_user_link_token(raw_token, context) when is_binary(raw_token) do
+  def verify_user_link_token(raw_token, context)
+      when is_binary(raw_token) and context in @emailed_link_contexts do
     raw_token
     |> UserToken.verify_link_token_query(context)
     |> Repo.one()
   end
 
-  def verify_user_link_token(_, _), do: nil
+  def verify_user_link_token(_raw_token, context) when context in @emailed_link_contexts, do: nil
 
   # =============================================================================
   # Locale
   # =============================================================================
   @doc """
   Updates the user's preferred locale. Rejects values that aren't in
-  `:supported_locales`.
+  `ElixirReactStarter.Locale.supported/0`.
   """
   def update_user_locale(user, attrs) do
     user
@@ -186,7 +191,7 @@ defmodule ElixirReactStarter.Accounts do
       |> case do
         %{valid?: true} ->
           Repo.delete_all(UserToken.delete_user_tokens_by_context_query(user.id, "email_change"))
-          {raw_token, user_token} = UserToken.build_email_change_token(user, new_email)
+          {raw_token, user_token} = UserToken.build_link_token(user, "email_change", new_email)
           Repo.insert!(user_token)
           Logger.info("Email change requested for user #{user.id}")
           {:ok, raw_token}

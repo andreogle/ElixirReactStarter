@@ -1,5 +1,6 @@
 import { router, usePage } from '@inertiajs/react';
-import { Check } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { routes } from '../routes';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './DropdownMenu';
 
@@ -13,6 +14,7 @@ const locales = [
 ];
 
 export default function LocaleSelector({ className = '' }: LocaleSelectorProps) {
+  const { t } = useTranslation();
   const { locale } = usePage().props;
   const current = locales.find((l) => l.code === locale) || locales[0];
 
@@ -32,11 +34,11 @@ export default function LocaleSelector({ className = '' }: LocaleSelectorProps) 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label="Change language"
+        aria-label={t('common.changeLanguage')}
         className={`focus-visible:outline-primary flex cursor-pointer items-center gap-1.5 rounded px-1.5 py-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 ${className}`}
       >
         <current.flag className="h-4 w-5 rounded-sm" />
-        <ChevronDown className="size-3.5" />
+        <ChevronDown className="size-3.5" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-40">
         {locales.map(({ code, label, flag: Flag }) => (
@@ -78,18 +80,6 @@ function FlagES({ className }: { className?: string }) {
     <svg viewBox="0 0 640 480" className={className} aria-hidden="true">
       <path fill="#c60b1e" d="M0 0h640v480H0z" />
       <path fill="#ffc400" d="M0 120h640v240H0z" />
-    </svg>
-  );
-}
-
-function ChevronDown({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 20 20" fill="currentColor" className={className} aria-hidden="true">
-      <path
-        fillRule="evenodd"
-        d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
-        clipRule="evenodd"
-      />
     </svg>
   );
 }

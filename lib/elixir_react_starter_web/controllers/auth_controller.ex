@@ -197,11 +197,10 @@ defmodule ElixirReactStarterWeb.AuthController do
   def forgot_password(conn, %{"email" => email}) do
     user = Accounts.get_user_by_email(email)
 
-    _ =
-      if user && User.confirmed?(user) do
-        raw_token = Accounts.generate_user_link_token(user, "password_reset")
-        Email.password_reset_email(user, raw_token) |> ElixirReactStarter.Mailer.deliver()
-      end
+    if user && User.confirmed?(user) do
+      raw_token = Accounts.generate_user_link_token(user, "password_reset")
+      user |> Email.password_reset_email(raw_token) |> Email.deliver()
+    end
 
     # Always claim success — don't leak which addresses are registered.
     conn
@@ -222,29 +221,21 @@ defmodule ElixirReactStarterWeb.AuthController do
   def reset_password_page(conn, %{"token" => raw_token}) do
     case Accounts.verify_user_link_token(raw_token, "password_reset") do
       nil ->
-        conn
-        |> put_flash(:error, dgettext("app", "Invalid or expired reset link."))
-        |> redirect(to: ~p"/forgot-password")
+        invalid_reset_link(conn)
 
       _user ->
         render_inertia(conn, "Auth/ResetPassword", %{token: raw_token})
     end
   end
 
-  def reset_password_page(conn, _params) do
-    conn
-    |> put_flash(:error, dgettext("app", "Invalid or expired reset link."))
-    |> redirect(to: ~p"/forgot-password")
-  end
+  def reset_password_page(conn, _params), do: invalid_reset_link(conn)
 
   def reset_password(conn, %{"token" => raw_token, "password" => password}) do
     # Re-verify the token at submit time — the page render might have
     # happened up to an hour ago.
     case Accounts.verify_user_link_token(raw_token, "password_reset") do
       nil ->
-        conn
-        |> put_flash(:error, dgettext("app", "Invalid or expired reset link."))
-        |> redirect(to: ~p"/forgot-password")
+        invalid_reset_link(conn)
 
       user ->
         case Accounts.reset_user_password(user, %{password: password}) do
@@ -272,9 +263,12 @@ defmodule ElixirReactStarterWeb.AuthController do
   # =============================================================================
   defp send_confirmation_link(user) do
     raw_token = Accounts.generate_user_link_token(user, "email_confirmation")
-    # Fire-and-forget: a delivery error must not stall the auth flow.
-    # The mailer logs failures; callers don't need to react.
-    _ = Email.confirmation_email(user, raw_token) |> ElixirReactStarter.Mailer.deliver()
-    :ok
+    user |> Email.confirmation_email(raw_token) |> Email.deliver()
+  end
+
+  defp invalid_reset_link(conn) do
+    conn
+    |> put_flash(:error, dgettext("app", "Invalid or expired reset link."))
+    |> redirect(to: ~p"/forgot-password")
   end
 end

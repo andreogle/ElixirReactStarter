@@ -131,7 +131,9 @@
                   "@inertiajs/react": {
                     "importNames": ["Link"],
                     "message": "Import Link from components/Link so prefetch is enabled by default."
-                  }
+                  },
+                  "@heroicons/react": "Use lucide-react; heroicons is unmaintained.",
+                  "@radix-ui/themes": "Conflicts with the Tailwind design system. Wrap a @radix-ui/react-* primitive instead."
                 }
               }
             },
@@ -179,6 +181,27 @@
           },
           "suspicious": {
             "noConsole": "off"
+          }
+        }
+      }
+    },
+    {
+      // Pages and layouts build form fields with components/TextField, which
+      // wires the label, error message and ARIA attributes together.
+      "includes": ["js/pages/**", "js/layouts/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noRestrictedElements": {
+              "level": "error",
+              "options": {
+                "elements": {
+                  "input": "Use components/TextField.",
+                  "label": "Use components/TextField.",
+                  "textarea": "Add a field component to components/ and use that."
+                }
+              }
+            }
           }
         }
       }
