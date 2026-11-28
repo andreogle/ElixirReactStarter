@@ -5,8 +5,9 @@ enforce. Change a concept in its owner; don't add a second copy elsewhere.
 
 ## Enforced boundaries
 
-`test/architecture_test.exs` (Elixir AST) and `assets/js/architecture.test.ts`
-fail the build when any of these break:
+Each rule fails the build when broken.
+
+`test/architecture_test.exs` (Elixir source AST):
 
 - `ElixirReactStarter.*` never references `ElixirReactStarterWeb.*` (except
   `Gettext`; `Application` is the composition root).
@@ -17,8 +18,19 @@ fail the build when any of these break:
 - Only `Email.deliver/1` calls `Mailer`.
 - No `serialize*` functions or `*Serializer` / `*Props` modules; wire shapes
   live in `*_json.ex`.
+
+`assets/biome.jsonc`:
+
 - Pages and layouts render form fields through `TextField`, never raw
-  `<input>` / `<label>` / `<textarea>`.
+  `<input>` / `<label>` / `<textarea>` (`noRestrictedElements`).
+- No `@heroicons/react` or `@radix-ui/themes`; `Link` comes from
+  `components/Link` (`noRestrictedImports`).
+
+`assets/js/architecture.test.ts` (rules Biome can't express):
+
+- No raw `try`/`.catch(` outside `result.ts`; use `go()` / `goSync()`.
+- No string-literal internal URLs in `href`, `action`, router or `fetch`
+  calls; use `routes.ts`.
 
 ## Owners
 
