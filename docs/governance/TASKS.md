@@ -32,7 +32,8 @@ decision — see the bottom section), `rejected` (with the reason).
 | --- | --- | --- | --- |
 | T1 | Layering rules (domain never depends on web; controllers never touch `Repo`) are unwritten and unchecked | `test/architecture_test.exs` (AST-based), ADR 0001 | done — same commit as B1 |
 | T2 | No machine check that pages use `TextField` instead of raw inputs | `assets/js/architecture.test.ts` | done — same commit as F1 |
-| T3 | No architecture map for agents to find owners of a concept | `docs/architecture.md` | todo |
+| T4 | `build/watch-routes.cjs` and `build/watch-ssr-pages.cjs`: two 31-line copies of the same regenerate-on-change loop, run as two dev watcher processes | One `build/watch-generated.cjs` with a table of generators | done — `refactor: run one dev watcher for all generated frontend files` |
+| T3 | No architecture map for agents to find owners of a concept | `docs/architecture.md` | done — committed with F1 |
 
 ## Pending confirmation (product / breaking decisions)
 
@@ -40,4 +41,5 @@ decision — see the bottom section), `rejected` (with the reason).
 | --- | --- | --- |
 | P1 | Unused shipped code: `ElixirReactStarter.Timezones`, `components/TimezoneSelect.tsx`, `components/Select.tsx`, `components/Spinner.tsx`, `assets/js/dates.ts` have no callers | `AGENTS.md` lists `Select`/`Spinner` as shipped primitives of the template. Deleting is a product call: keep them as starter kit, or delete until a project needs them |
 | P2 | SSR Sentry config (`ssr.tsx`) re-derives environment/release from env vars (`DEPLOY_ENV`, `SENTRY_RELEASE`, `RENDER_GIT_COMMIT`) with the same defaults as `config/runtime.exs` | Two runtimes (BEAM, Node) read the same env; unifying needs the Node pool to receive config from Elixir — a deploy-contract change |
+| P4 | Mail sender (`{"ElixirReactStarter", "noreply@example.com"}`) is hardcoded in `Email` | Every deployment needs its own sender, and staging usually differs from prod. Moving it to config (and optionally a runtime env var) is a deploy-contract decision; `scripts/rename_project.sh` currently rewrites the name |
 | P3 | `Accounts` context mixes six flows in one 340-line module | Fine at today's size. Split (e.g. `Accounts.Sessions`) only when a project adds flows; splitting now adds forwarding layers |

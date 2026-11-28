@@ -107,3 +107,13 @@ ends with `mix precommit` green and its own commit.
 - `syncLocale.ts` moved from `components/` (UI primitives) to `i18n/`, next
   to the i18next setup it drives.
 - Verified: `scripts/e2e locale` passes; `mix i18n.check` green.
+
+## Round 8 — second scan (T4)
+
+- Rescanned realtime, Sentry (server + client), build scripts, brand strings.
+- Merged the two dev watchers into `build/watch-generated.cjs` (one process,
+  one loop, a table of generators). Same generators, same triggers.
+- Recorded P4 (hardcoded mail sender) as pending.
+- Rejected: brand name in 6 places (`scripts/rename_project.sh` owns renames);
+  `sentry-config.ts` casting `current_user` to `{ id }` (narrower than
+  `CurrentUser` on purpose — Sentry must only ever see the id).
