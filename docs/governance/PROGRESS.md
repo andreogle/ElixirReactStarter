@@ -142,4 +142,5 @@ compatibility or enumeration regressions. Acted on its findings:
 - P4: the mail sender is the `:mail_from` config value (`config/config.exs`),
   read at runtime by `Email`, so any environment's config can override it.
   Test asserts every email uses it. README deployment section updated.
-- P2 still open, awaiting clarification.
+- P2: kept both derivations; each now points to the other (comment only).
+  Pending list is empty.

@@ -13,6 +13,8 @@ import { dataCollection, userFromProps } from './sentry-config.ts';
 // Sentry for the SSR Node workers (errors only — no tracing). The DSN is
 // inherited from the BEAM's environment; falls back to the frontend DSN
 // since SSR runs the same React code. No-op unless a DSN is set.
+// Keep in sync: environment and release mirror config/runtime.exs (same
+// variables, same defaults), so SSR errors group with the server's.
 const sentryDsn = process.env.SENTRY_DSN_SSR || process.env.SENTRY_DSN_FRONTEND;
 if (sentryDsn) {
   Sentry.init({

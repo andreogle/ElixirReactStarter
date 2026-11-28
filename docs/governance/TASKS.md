@@ -40,6 +40,6 @@ decision — see the bottom section), `rejected` (with the reason).
 | # | Item | Why it waits |
 | --- | --- | --- |
 | P1 | Unused shipped code: `Timezones`, `TimezoneSelect`, `Select`, `Spinner`, `dates.ts` | Decided 2026-11-28: keep — starter-kit primitives for projects built on the template |
-| P2 | SSR Sentry config (`ssr.tsx`) re-derives environment/release from env vars (`DEPLOY_ENV`, `SENTRY_RELEASE`, `RENDER_GIT_COMMIT`) with the same defaults as `config/runtime.exs` | Two runtimes (BEAM, Node) read the same env; unifying needs the Node pool to receive config from Elixir — a deploy-contract change |
+| P2 | SSR Sentry environment/release derived twice (`config/runtime.exs`, `assets/js/ssr.tsx`) | Decided 2026-11-28: keep both, cross-referenced with "keep in sync" comments. Done — `docs: cross-reference the two Sentry environment derivations` |
 | P4 | Hardcoded mail sender in `Email` | Decided 2026-11-28: config value. Done — `refactor: read the mail sender from config` |
 | P3 | Split `Accounts` | Decided 2026-11-28: keep as one module at today's size |
