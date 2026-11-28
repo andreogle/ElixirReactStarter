@@ -57,6 +57,10 @@ config :elixir_react_starter, ElixirReactStarterWeb.Endpoint,
 # at the `config/runtime.exs`.
 config :elixir_react_starter, ElixirReactStarter.Mailer, adapter: Swoosh.Adapters.Local
 
+# Sender of every transactional email: {display name, address}. Set the real
+# address per project (or per environment in the env config files).
+config :elixir_react_starter, :mail_from, {"ElixirReactStarter", "noreply@example.com"}
+
 # Configure esbuild (the version is required)
 config :esbuild,
   version: "0.28.2",

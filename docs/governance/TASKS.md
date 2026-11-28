@@ -39,7 +39,7 @@ decision — see the bottom section), `rejected` (with the reason).
 
 | # | Item | Why it waits |
 | --- | --- | --- |
-| P1 | Unused shipped code: `ElixirReactStarter.Timezones`, `components/TimezoneSelect.tsx`, `components/Select.tsx`, `components/Spinner.tsx`, `assets/js/dates.ts` have no callers | `AGENTS.md` lists `Select`/`Spinner` as shipped primitives of the template. Deleting is a product call: keep them as starter kit, or delete until a project needs them |
+| P1 | Unused shipped code: `Timezones`, `TimezoneSelect`, `Select`, `Spinner`, `dates.ts` | Decided 2026-11-28: keep — starter-kit primitives for projects built on the template |
 | P2 | SSR Sentry config (`ssr.tsx`) re-derives environment/release from env vars (`DEPLOY_ENV`, `SENTRY_RELEASE`, `RENDER_GIT_COMMIT`) with the same defaults as `config/runtime.exs` | Two runtimes (BEAM, Node) read the same env; unifying needs the Node pool to receive config from Elixir — a deploy-contract change |
-| P4 | Mail sender (`{"ElixirReactStarter", "noreply@example.com"}`) is hardcoded in `Email` | Every deployment needs its own sender, and staging usually differs from prod. Moving it to config (and optionally a runtime env var) is a deploy-contract decision; `scripts/rename_project.sh` currently rewrites the name |
-| P3 | `Accounts` context mixes six flows in one 340-line module | Fine at today's size. Split (e.g. `Accounts.Sessions`) only when a project adds flows; splitting now adds forwarding layers |
+| P4 | Hardcoded mail sender in `Email` | Decided 2026-11-28: config value. Done — `refactor: read the mail sender from config` |
+| P3 | Split `Accounts` | Decided 2026-11-28: keep as one module at today's size |

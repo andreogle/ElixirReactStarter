@@ -135,3 +135,11 @@ compatibility or enumeration regressions. Acted on its findings:
 - Already covered, no change: the `//host` referer fix has a `LocalPath`
   test and is called out in its commit message.
 - Dialyzer (`mix precommit.full`, CI only) caught an over-narrow `build_link_token/3` spec added in round 4; fixed. `mix dialyzer`: 0 errors.
+
+## Round 10 — decisions from review of the pending list
+
+- P1 keep unused primitives; P3 keep `Accounts` whole (both closed).
+- P4: the mail sender is the `:mail_from` config value (`config/config.exs`),
+  read at runtime by `Email`, so any environment's config can override it.
+  Test asserts every email uses it. README deployment section updated.
+- P2 still open, awaiting clarification.

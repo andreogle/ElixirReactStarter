@@ -46,8 +46,6 @@ defmodule ElixirReactStarterWeb.Email do
   alias ElixirReactStarterWeb.Endpoint
   alias Phoenix.HTML.Safe
 
-  @from {"ElixirReactStarter", "noreply@example.com"}
-
   @doc """
   Builds the email-confirmation message. The `raw_token` is embedded in
   a single-click URL the recipient opens to confirm.
@@ -69,7 +67,7 @@ defmodule ElixirReactStarterWeb.Email do
 
     new()
     |> to(email)
-    |> from(@from)
+    |> from(sender())
     |> subject(dgettext("app", "Confirm your email"))
     |> html_body(render_to_string(EmailHTML.confirm_email(assigns)))
     |> text_body(render_to_string(EmailText.confirm_email(assigns)))
@@ -98,7 +96,7 @@ defmodule ElixirReactStarterWeb.Email do
 
     new()
     |> to(email)
-    |> from(@from)
+    |> from(sender())
     |> subject(dgettext("app", "Reset your password"))
     |> html_body(render_to_string(EmailHTML.password_reset(assigns)))
     |> text_body(render_to_string(EmailText.password_reset(assigns)))
@@ -126,7 +124,7 @@ defmodule ElixirReactStarterWeb.Email do
 
     new()
     |> to(new_email)
-    |> from(@from)
+    |> from(sender())
     |> subject(dgettext("app", "Confirm your new email"))
     |> html_body(render_to_string(EmailHTML.email_change_confirmation(assigns)))
     |> text_body(render_to_string(EmailText.email_change_confirmation(assigns)))
@@ -155,7 +153,7 @@ defmodule ElixirReactStarterWeb.Email do
 
     new()
     |> to(old_email)
-    |> from(@from)
+    |> from(sender())
     |> subject(dgettext("app", "Email change requested"))
     |> html_body(render_to_string(EmailHTML.email_change_notification(assigns)))
     |> text_body(render_to_string(EmailText.email_change_notification(assigns)))
@@ -187,6 +185,9 @@ defmodule ElixirReactStarterWeb.Email do
 
   defp recipient_for_log({_name, address}), do: Log.redact_email(address)
   defp recipient_for_log(_recipient), do: Log.redact_email(nil)
+
+  # Read at runtime so an environment's config (or runtime.exs) can override it.
+  defp sender, do: Application.fetch_env!(:elixir_react_starter, :mail_from)
 
   defp render_to_string(template) do
     template

@@ -6,6 +6,19 @@ defmodule ElixirReactStarterWeb.EmailTest do
   @recipient %{email: "person@example.com"}
   @token "raw-token-abc123"
 
+  test "every email is sent from the configured :mail_from" do
+    expected = Application.fetch_env!(:elixir_react_starter, :mail_from)
+
+    for email <- [
+          Email.confirmation_email(@recipient, @token),
+          Email.password_reset_email(@recipient, @token),
+          Email.email_change_confirmation("new@example.com", @token),
+          Email.email_change_notification("old@example.com", "new@example.com")
+        ] do
+      assert email.from == expected
+    end
+  end
+
   describe "confirmation_email/2" do
     test "addresses the recipient and ships both HTML and text bodies" do
       email = Email.confirmation_email(@recipient, @token)
