@@ -134,3 +134,4 @@ compatibility or enumeration regressions. Acted on its findings:
   a viewer); `index/1`/`show/1` arrive with the first JSON endpoint.
 - Already covered, no change: the `//host` referer fix has a `LocalPath`
   test and is called out in its commit message.
+- Dialyzer (`mix precommit.full`, CI only) caught an over-narrow `build_link_token/3` spec added in round 4; fixed. `mix dialyzer`: 0 errors.

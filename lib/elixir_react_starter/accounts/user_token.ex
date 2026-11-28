@@ -113,7 +113,7 @@ defmodule ElixirReactStarter.Accounts.UserToken do
   the click handler knows what to change the email to; the link is mailed
   to that address to prove the user controls it.
   """
-  @spec build_link_token(%{id: term()}, link_context(), String.t() | nil) ::
+  @spec build_link_token(ElixirReactStarter.Accounts.User.t(), link_context(), String.t() | nil) ::
           {String.t(), %__MODULE__{}}
   def build_link_token(user, context, sent_to \\ nil) when is_link_context(context) do
     raw_token = @rand_size |> :crypto.strong_rand_bytes() |> Base.url_encode64(padding: false)
