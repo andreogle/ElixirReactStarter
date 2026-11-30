@@ -30,5 +30,5 @@ test('an invalid confirmation link signed out sends the visitor to resend confir
   await page.goto('/confirm-email?token=not-a-real-token');
   await expect(page).toHaveURL('/resend-confirmation');
   // .first(): flash toasts are mirrored into an aria-live region.
-  await expect(page.getByText(/invalid or expired/i).first()).toBeVisible();
+  await expect(page.getByText(/invalid or expired/iu).first()).toBeVisible();
 });

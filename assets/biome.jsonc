@@ -123,6 +123,11 @@
             "noTernary": "off",
             // Fast-refresh rule; no HMR here.
             "useComponentExportOnlyModules": "off",
+            // Match Playwright and `node:test`, which both expose `test(...)`.
+            "useConsistentTestIt": {
+              "level": "error",
+              "options": { "function": "test", "withinDescribe": "test" }
+            },
             "useExportsLast": "off",
             "noRestrictedImports": {
               "level": "error",

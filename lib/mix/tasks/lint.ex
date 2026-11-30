@@ -9,8 +9,9 @@ defmodule Mix.Tasks.Lint do
   - `mix credo` for Elixir static analysis
   - `npm run lint` (biome) for TypeScript/CSS linting
   - `npm run test:unit` for frontend utility contract tests
-  - `npm run typecheck` (tsc) for TypeScript type checking, covering both
-    the app (`tsconfig.json`) and the Playwright suite (`tsconfig.e2e.json`)
+  - `npm run typecheck` (tsc) for TypeScript type checking, covering the
+    app (`tsconfig.json`), the Playwright suite (`tsconfig.e2e.json`), and
+    the Node unit tests (`tsconfig.test.json`)
 
   Biome lints but does not type-check, so `tsc --noEmit` is what actually
   catches type errors. The typecheck script regenerates the page registries

@@ -106,6 +106,9 @@ jobs:
         run: npm ci
         working-directory: assets
 
+      - name: Check tool versions (mise.toml ↔ Dockerfile)
+        run: ./scripts/check-tool-versions.sh
+
       - name: Compile (warnings as errors)
         run: mix compile --warnings-as-errors
 
@@ -136,6 +139,9 @@ jobs:
 
       - name: Test
         run: mix test --cover
+
+      - name: Build docs
+        run: mix docs
 
       - name: Dialyzer
         run: mix dialyzer

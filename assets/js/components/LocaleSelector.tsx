@@ -20,14 +20,7 @@ export default function LocaleSelector({ className = '' }: LocaleSelectorProps) 
 
   function handleSelect(code: string) {
     if (code !== locale) {
-      router.put(
-        routes.locale(),
-        { locale: code },
-        {
-          preserveScroll: true,
-          onSuccess: () => globalThis.location.reload(),
-        }
-      );
+      router.put(routes.locale(), { locale: code }, { preserveScroll: true });
     }
   }
 

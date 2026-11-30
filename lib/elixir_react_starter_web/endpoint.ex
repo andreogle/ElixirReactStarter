@@ -20,10 +20,6 @@ defmodule ElixirReactStarterWeb.Endpoint do
     secure: Application.compile_env(:elixir_react_starter, :session_secure, false)
   ]
 
-  socket "/live", Phoenix.LiveView.Socket,
-    websocket: [connect_info: [session: @session_options]],
-    longpoll: [connect_info: [session: @session_options]]
-
   # User-authenticated socket for application channels (`global`,
   # `user:<id>`). Auth is by signed Phoenix.Token from SharedData. No
   # longpoll fallback — clients on networks that block WebSockets fall
@@ -44,11 +40,16 @@ defmodule ElixirReactStarterWeb.Endpoint do
     only_matching: ~w(favicon- robots-),
     raise_on_missing_only: code_reloading?
 
-  # Self-served ex_doc. `mix docs` writes HTML + search index to `doc/`
-  # (gitignored). `DocsIndexRedirect` bounces `/dev/docs` and
-  # `/dev/docs/` to `/dev/docs/index.html` so relative links inside the
-  # generated HTML resolve against the right directory.
+  # Dev-only endpoints: LiveDashboard's LiveView socket and self-served
+  # ex_doc (`mix docs` writes HTML + search index to `doc/`, gitignored).
+  # `DocsIndexRedirect` bounces `/dev/docs` and `/dev/docs/` to
+  # `/dev/docs/index.html` so relative links inside the generated HTML
+  # resolve against the right directory.
   if Application.compile_env(:elixir_react_starter, :dev_routes) do
+    socket "/live", Phoenix.LiveView.Socket,
+      websocket: [connect_info: [session: @session_options]],
+      longpoll: [connect_info: [session: @session_options]]
+
     plug ElixirReactStarterWeb.Plugs.DocsIndexRedirect
     plug Plug.Static, at: "/dev/docs", from: Path.expand("../../doc", __DIR__)
   end

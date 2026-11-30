@@ -25,7 +25,7 @@ test('a user deletes their account and can no longer sign in', async ({ page, re
   await page.getByLabel('Password').fill(user.password);
   await page.getByRole('button', { name: 'Log in' }).click();
   await expect(page).toHaveURL('/login');
-  await expect(page.getByText(/invalid email or password/i)).toBeVisible();
+  await expect(page.getByText(/invalid email or password/iu)).toBeVisible();
 
   await page.goto('/dashboard');
   await expect(page).toHaveURL('/login');

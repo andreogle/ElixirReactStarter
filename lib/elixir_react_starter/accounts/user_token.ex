@@ -166,5 +166,17 @@ defmodule ElixirReactStarter.Accounts.UserToken do
       where: t.user_id == ^user_id and t.context == ^context
   end
 
+  @doc """
+  Query matching every expired token across all contexts: session tokens
+  inactive past #{@session_validity_in_days} days and link tokens older
+  than #{@link_validity_in_hours} hour(s).
+  """
+  def expired_tokens_query do
+    from t in __MODULE__,
+      where:
+        (t.context == "session" and t.refreshed_at <= ago(^@session_validity_in_days, "day")) or
+          (t.context in @link_contexts and t.inserted_at <= ago(^@link_validity_in_hours, "hour"))
+  end
+
   defp hash(token), do: :crypto.hash(:sha3_256, token)
 end

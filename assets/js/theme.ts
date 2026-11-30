@@ -16,11 +16,11 @@ export type Theme = 'light' | 'dark' | 'system';
 const COOKIE_NAME = 'theme';
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365; // 1 year
 
-const THEME_COOKIE_RE = /(?:^|;\s*)theme=(light|dark|system)/;
+const THEME_COOKIE_RE = /(?:^|;\s*)theme=(?<theme>light|dark|system)/u;
 
 export function getTheme(): Theme {
   const match = document.cookie.match(THEME_COOKIE_RE);
-  return (match?.[1] as Theme | undefined) ?? 'system';
+  return (match?.groups?.theme as Theme | undefined) ?? 'system';
 }
 
 export function setTheme(theme: Theme) {

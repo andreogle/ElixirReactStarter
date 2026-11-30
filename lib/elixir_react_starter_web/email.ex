@@ -2,7 +2,8 @@ defmodule ElixirReactStarterWeb.Email do
   @moduledoc """
   Email composition. Builds Swoosh emails with both HTML and plain-text
   bodies. Content is translated via Gettext based on the request locale
-  (which the auth plug resolves from `Accept-Language`).
+  (which `ElixirReactStarterWeb.Plugs.Locale` resolves from `user.locale`,
+  the `locale` cookie, or `Accept-Language`).
 
   ## Adding a new email
 

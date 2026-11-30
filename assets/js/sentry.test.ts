@@ -62,7 +62,7 @@ test('browser initialization limits collection and tracks only the current user 
   assert.deepEqual(Sentry.getIsolationScope().getUser(), { id: 'user-2' });
 
   identifyViewer({ current_user: null });
-  assert.equal(Sentry.getIsolationScope().getUser().id, undefined);
+  assert.equal(Sentry.getIsolationScope().getUser()?.id, undefined);
 });
 
 test('SSR identity is derived independently for each page without other user fields', () => {

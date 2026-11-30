@@ -441,4 +441,43 @@ defmodule ElixirReactStarter.AccountsTest do
       assert "has already been taken" in errors_on(changeset).email
     end
   end
+
+  describe "delete_expired_tokens/0" do
+    test "deletes expired session and link tokens while preserving active ones" do
+      user = :user |> build() |> confirmed() |> insert()
+      active_session = Accounts.generate_user_session_token(user)
+      expired_session = Accounts.generate_user_session_token(user)
+      active_link = Accounts.generate_user_link_token(user, "password_reset")
+      expired_link = Accounts.generate_user_link_token(user, "email_confirmation")
+
+      assert {:ok, expired_email_change} =
+               Accounts.request_email_change(user, "valid_password123", "next@example.com")
+
+      old_session_time = DateTime.add(DateTime.utc_now(), -61, :day)
+      old_link_time = DateTime.add(DateTime.utc_now(), -2, :hour)
+
+      Repo.update_all(
+        from(t in UserToken, where: t.token == ^:crypto.hash(:sha3_256, expired_session)),
+        set: [refreshed_at: old_session_time]
+      )
+
+      Repo.update_all(
+        from(t in UserToken,
+          where:
+            t.token in [
+              ^:crypto.hash(:sha3_256, expired_link),
+              ^:crypto.hash(:sha3_256, expired_email_change)
+            ]
+        ),
+        set: [inserted_at: old_link_time]
+      )
+
+      assert Accounts.delete_expired_tokens() == 3
+      assert Accounts.delete_expired_tokens() == 0
+
+      assert Accounts.get_user_by_session_token(active_session).id == user.id
+      assert Accounts.verify_user_link_token(active_link, "password_reset").id == user.id
+      assert Repo.aggregate(UserToken, :count) == 2
+    end
+  end
 end

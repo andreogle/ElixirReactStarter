@@ -110,6 +110,16 @@ defmodule ElixirReactStarter.Accounts do
     :ok
   end
 
+  @doc """
+  Deletes all expired session and link tokens and returns the number of
+  removed rows.
+  """
+  @spec delete_expired_tokens() :: non_neg_integer()
+  def delete_expired_tokens do
+    {count, _} = Repo.delete_all(UserToken.expired_tokens_query())
+    count
+  end
+
   # =============================================================================
   # Email-link tokens (confirmation, password reset)
   # =============================================================================

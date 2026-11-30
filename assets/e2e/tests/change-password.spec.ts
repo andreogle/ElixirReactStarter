@@ -29,7 +29,7 @@ test('a user changes their password and can log in with the new one', async ({ p
   await page.getByLabel('Password').fill(user.password);
   await page.getByRole('button', { name: 'Log in' }).click();
   await expect(page).toHaveURL('/login');
-  await expect(page.getByText(/invalid email or password/i)).toBeVisible();
+  await expect(page.getByText(/invalid email or password/iu)).toBeVisible();
 
   await loginAs(page, { email: user.email, password: newPassword });
 });

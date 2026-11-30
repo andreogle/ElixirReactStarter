@@ -68,7 +68,7 @@ export async function waitForHydration(page: Page): Promise<void> {
   // first load of a page's code (or the dev server recompiling) can take
   // longer than any single action should.
   const [error] = await go(() =>
-    page.waitForSelector('html[data-hydrated="true"]', { state: 'attached', timeout: 45_000 })
+    page.locator('html[data-hydrated="true"]').waitFor({ state: 'attached', timeout: 45_000 })
   );
   if (!error) {
     return;

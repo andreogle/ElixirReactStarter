@@ -13,6 +13,13 @@ import { go } from '../result';
 export function syncLocale(initialProps: Record<string, unknown>) {
   applyLocale(initialProps);
 
+  // `success` fires for every completed visit including same-URL redirects
+  // (e.g. PUT /locale redirecting back to the current page); `navigate`
+  // covers history restores, which skip `success`.
+  router.on('success', (event) => {
+    applyLocale(event.detail.page.props);
+  });
+
   router.on('navigate', (event) => {
     applyLocale(event.detail.page.props);
   });

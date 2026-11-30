@@ -21,7 +21,7 @@ import { trackEmail, waitForHydration } from './fixtures';
  * through the UI, or changed to) is deleted when the test ends.
  */
 export function uniqueEmail(label: string): string {
-  const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const slug = label.toLowerCase().replace(/[^a-z0-9]+/gu, '-');
   const stamp = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
   const email = `e2e-test-${slug}-${stamp}@example.com`;
   trackEmail(email);
@@ -118,7 +118,7 @@ export async function fetchEmailLink(
   route: '/confirm-email' | '/reset-password' | '/settings/email/apply-change',
   { timeoutMs = 5000, intervalMs = 250 }: { timeoutMs?: number; intervalMs?: number } = {}
 ): Promise<string> {
-  const pattern = new RegExp(`${route}\\?token=[A-Za-z0-9_-]+`);
+  const pattern = new RegExp(`${route}\\?token=[A-Za-z0-9_-]+`, 'u');
   const deadline = Date.now() + timeoutMs;
 
   while (Date.now() < deadline) {

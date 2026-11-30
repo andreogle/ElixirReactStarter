@@ -14,7 +14,7 @@ test('a user resets their password via the email link and logs in with the new o
   // Follow the reset link from the mailbox and choose a new password.
   const link = await fetchEmailLink(page.request, user.email, '/reset-password');
   await page.goto(link);
-  await expect(page).toHaveURL(/\/reset-password/);
+  await expect(page).toHaveURL(/\/reset-password/u);
   await page.getByLabel('New password').fill(newPassword);
   await page.getByRole('button', { name: 'Set password' }).click();
   await expect(page).toHaveURL('/login');

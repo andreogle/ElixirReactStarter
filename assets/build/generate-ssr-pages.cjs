@@ -41,7 +41,7 @@ function findPages(dir, base = '') {
     if (entry.isDirectory()) {
       pages.push(...findPages(path.join(dir, entry.name), rel));
     } else if (entry.name.endsWith('.tsx') && !entry.name.startsWith('_')) {
-      pages.push(rel.replace(/\\/g, '/'));
+      pages.push(rel.replace(/\\/gu, '/'));
     }
   }
 
@@ -54,14 +54,14 @@ for (const strategy of STRATEGIES) {
   for (const rel of findPages(path.join(PAGES_DIR, strategy))) {
     all.push({
       strategy,
-      name: rel.replace(/\.tsx$/, ''),
+      name: rel.replace(/\.tsx$/u, ''),
       importPath: `./pages/${strategy}/${rel}`,
     });
   }
 }
 
 // Only quote keys that aren't valid JS identifiers (e.g. contain '/').
-const keyFor = (name) => (/^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(name) ? name : `'${name}'`);
+const keyFor = (name) => (/^[a-zA-Z_$][a-zA-Z0-9_$]*$/u.test(name) ? name : `'${name}'`);
 
 // biome-ignore lint/security/noSecrets: TypeScript source text, not a credential.
 const EMPTY_SET = 'new Set<string>()';
@@ -120,8 +120,8 @@ export default pages;
 const ssrSorted = all
   .filter((p) => p.strategy === 'ssr')
   .sort((a, b) => {
-    const keyA = a.importPath.replace(/\.tsx$/, '\uffff');
-    const keyB = b.importPath.replace(/\.tsx$/, '\uffff');
+    const keyA = a.importPath.replace(/\.tsx$/u, '\uffff');
+    const keyB = b.importPath.replace(/\.tsx$/u, '\uffff');
     return keyA.localeCompare(keyB);
   });
 

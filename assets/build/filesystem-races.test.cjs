@@ -44,13 +44,13 @@ test('compression preserves size, extension, freshness and stale-output behavior
   fs.writeFileSync(asset, input);
   fs.writeFileSync(path.join(staticDir, 'small.css'), 'body {}');
   fs.writeFileSync(path.join(staticDir, 'image.png'), input);
-  assert.match(runScript(root, 'compress-assets.cjs'), /compressed 1 file\(s\), skipped 1/);
+  assert.match(runScript(root, 'compress-assets.cjs'), /compressed 1 file\(s\), skipped 1/u);
   assert.equal(zlib.brotliDecompressSync(fs.readFileSync(`${asset}.br`)).toString(), input);
   const original = fs.statSync(`${asset}.br`);
-  assert.match(runScript(root, 'compress-assets.cjs'), /compressed 0 file\(s\), skipped 2/);
+  assert.match(runScript(root, 'compress-assets.cjs'), /compressed 0 file\(s\), skipped 2/u);
   assert.equal(fs.statSync(`${asset}.br`).mtimeMs, original.mtimeMs);
   fs.utimesSync(`${asset}.br`, 1, 1);
-  assert.match(runScript(root, 'compress-assets.cjs'), /compressed 1 file\(s\), skipped 1/);
+  assert.match(runScript(root, 'compress-assets.cjs'), /compressed 1 file\(s\), skipped 1/u);
   assert.deepEqual(fs.readdirSync(staticDir).sort(), ['app.js', 'app.js.br', 'image.png', 'small.css']);
 });
 
@@ -103,22 +103,30 @@ test('compression cannot overwrite a symlink target swapped in after the cache c
   assert.equal(fs.lstatSync(`${asset}.br`).isFile(), true);
 });
 
-test('registries are created, unchanged files are preserved, and changed pages are regenerated', (t) => {
+test('registries are created and changed pages are regenerated', (t) => {
   const { root, jsDir } = fixture(t);
   fs.mkdirSync(path.join(jsDir, 'pages/ssr'), { recursive: true });
   fs.writeFileSync(path.join(jsDir, 'pages/ssr/Home.tsx'), 'export default () => null;');
   runScript(root, 'generate-ssr-pages.cjs');
   const client = path.join(jsDir, '_pages.ts');
   const ssr = path.join(jsDir, '_ssr_pages.ts');
-  assert.match(fs.readFileSync(client, 'utf8'), /Home: \(\) => import/);
-  assert.match(fs.readFileSync(ssr, 'utf8'), /Home: Page0/);
+  assert.match(fs.readFileSync(client, 'utf8'), /Home: \(\) => import/u);
+  assert.match(fs.readFileSync(ssr, 'utf8'), /Home: Page0/u);
+  fs.unlinkSync(path.join(jsDir, 'pages/ssr/Home.tsx'));
+  runScript(root, 'generate-ssr-pages.cjs');
+  assert.doesNotMatch(fs.readFileSync(client, 'utf8'), /Home/u);
+  assert.doesNotMatch(fs.readFileSync(ssr, 'utf8'), /Home/u);
+});
+
+test('unchanged registries are preserved without rewriting', (t) => {
+  const { root, jsDir } = fixture(t);
+  fs.mkdirSync(path.join(jsDir, 'pages/ssr'), { recursive: true });
+  fs.writeFileSync(path.join(jsDir, 'pages/ssr/Home.tsx'), 'export default () => null;');
+  runScript(root, 'generate-ssr-pages.cjs');
+  const client = path.join(jsDir, '_pages.ts');
   const original = fs.statSync(client);
   assert.equal(runScript(root, 'generate-ssr-pages.cjs'), '');
   assert.equal(fs.statSync(client).mtimeMs, original.mtimeMs);
-  fs.unlinkSync(path.join(jsDir, 'pages/ssr/Home.tsx'));
-  runScript(root, 'generate-ssr-pages.cjs');
-  assert.doesNotMatch(fs.readFileSync(client, 'utf8'), /Home/);
-  assert.doesNotMatch(fs.readFileSync(ssr, 'utf8'), /Home/);
 });
 
 test('registry writes cannot follow a symlink swapped in after reading existing content', (t) => {
@@ -144,7 +152,7 @@ test('registry writes cannot follow a symlink swapped in after reading existing 
 test('missing directories are tolerated but other filesystem errors propagate', (t) => {
   const { root, staticDir } = fixture(t);
   fs.rmdirSync(staticDir);
-  assert.match(runScript(root, 'compress-assets.cjs'), /compressed 0/);
+  assert.match(runScript(root, 'compress-assets.cjs'), /compressed 0/u);
   runScript(root, 'generate-ssr-pages.cjs');
   const denied = Object.assign(new Error('denied'), { code: 'EACCES' });
   for (const name of ['compress-assets.cjs', 'generate-ssr-pages.cjs']) {

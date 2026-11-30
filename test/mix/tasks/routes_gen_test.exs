@@ -33,7 +33,7 @@ defmodule Mix.Tasks.Routes.GenTest do
     assert content =~ "items: (q?: QueryParams) => `/items${query(q)}`"
     assert content =~ "itemsId: (params: { id: string | number }, q?: QueryParams)"
     assert content =~ "itemsIdEdit: (params: { id: string | number }, q?: QueryParams)"
-    assert content =~ "/items/${params.id}/edit${query(q)}"
+    assert content =~ "/items/${encodeURIComponent(String(params.id))}/edit${query(q)}"
     assert [["  items: "]] = Regex.scan(~r/  items: /, content)
   end
 

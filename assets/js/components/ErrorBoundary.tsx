@@ -31,6 +31,7 @@ export default class ErrorBoundary extends Component<Props, State> {
     return { hasError: true };
   }
 
+  // biome-ignore lint/style/useThisInClassMethods: React lifecycle method must be an instance method.
   componentDidCatch(error: Error, info: ErrorInfo) {
     // Surface to the console in every environment, and report to Sentry
     // (no-op unless configured) with the component stack for context.

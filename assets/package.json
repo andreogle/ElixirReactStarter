@@ -12,7 +12,7 @@
     "lint": "biome check --error-on-warnings",
     "lint:fix": "biome check --write",
     "test:unit": "node --test 'js/**/*.test.ts' 'build/*.test.cjs'",
-    "typecheck": "node build/generate-ssr-pages.cjs && tsc -p tsconfig.json && tsc -p tsconfig.e2e.json"
+    "typecheck": "node build/generate-ssr-pages.cjs && tsc -p tsconfig.json && tsc -p tsconfig.e2e.json && tsc -p tsconfig.test.json"
   },
   "dependencies": {
     "@inertiajs/core": "^3.11.0",

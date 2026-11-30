@@ -20,7 +20,7 @@ test('a user changes their email, confirms via the link to the new inbox, and lo
   await expect(page).toHaveURL('/settings');
   // .first(): the flash renders as a toast, which Radix mirrors into an
   // aria-live region, so the text appears twice in the DOM.
-  await expect(page.getByText(/Check your new inbox/).first()).toBeVisible();
+  await expect(page.getByText(/Check your new inbox/u).first()).toBeVisible();
 
   // The confirmation link goes to the NEW address. Open it while still
   // signed in to apply the change.

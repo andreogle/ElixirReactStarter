@@ -21,7 +21,7 @@ test('the login form rejects bad credentials with a visible error', async ({ pag
 
   // Stays on /login with an error rendered next to the form.
   await expect(page).toHaveURL('/login');
-  await expect(page.getByText(/invalid email or password/i)).toBeVisible();
+  await expect(page.getByText(/invalid email or password/iu)).toBeVisible();
 });
 
 test('logging in with an unconfirmed account re-sends the confirmation link instead of a session', async ({
@@ -39,7 +39,7 @@ test('logging in with an unconfirmed account re-sends the confirmation link inst
   // unconfirmed user in; a fresh confirmation link is sent instead.
   await expect(page).toHaveURL('/login');
   // .first(): flash toasts are mirrored into an aria-live region.
-  await expect(page.getByText(/Please confirm your email/).first()).toBeVisible();
+  await expect(page.getByText(/Please confirm your email/u).first()).toBeVisible();
 
   // And a usable confirmation link actually went out.
   const link = await fetchEmailLink(page.request, user.email, '/confirm-email');

@@ -14,8 +14,8 @@ test('an SSR fallback mounts the login page without hydration errors', async ({ 
   await page.route('**/login', async (route) => {
     const response = await route.fetch();
     const body = await response.text();
-    const data = body.match(/<script[^>]*data-page="app"[^>]*>[\s\S]*?<\/script>/);
-    const rendered = /<div data-server-rendered="true" id="app">[\s\S]*<\/div>(?=\s*(?:<iframe|<\/body>))/;
+    const data = body.match(/<script[^>]*data-page="app"[^>]*>[\s\S]*?<\/script>/u);
+    const rendered = /<div data-server-rendered="true" id="app">[\s\S]*<\/div>(?=\s*(?:<iframe|<\/body>))/u;
     expect(data, 'the response carries its page data').not.toBeNull();
     expect(body, 'the response is server-rendered').toMatch(rendered);
     if (!data) {

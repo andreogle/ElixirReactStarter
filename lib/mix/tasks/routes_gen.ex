@@ -213,13 +213,14 @@ defmodule Mix.Tasks.Routes.Gen do
     ~s/  #{name}: (params: { #{type} }, q?: QueryParams) => `#{tpath}${query(q)}`,/
   end
 
-  # Replace `:param` with `${params.paramName}`. Longest param first so a
-  # shorter name can't match inside a longer one (`:id` vs `:identifier`).
+  # Replace `:param` with `${encodeURIComponent(String(params.paramName))}`.
+  # Longest param first so a shorter name can't match inside a longer one
+  # (`:id` vs `:identifier`).
   defp ts_path(path, params) do
     params
     |> Enum.sort_by(&String.length/1, :desc)
     |> Enum.reduce(path, fn p, acc ->
-      String.replace(acc, ":#{p}", "${params.#{js_name(p)}}")
+      String.replace(acc, ":#{p}", "${encodeURIComponent(String(params.#{js_name(p)}))}")
     end)
   end
 

@@ -27,14 +27,17 @@ config :elixir_react_starter,
 # "America/Sao_Paulo").
 config :elixir, :time_zone_database, Tzdata.TimeZoneDatabase
 
-# Oban powers background jobs. Add per-app cron entries under
-# Oban.Plugins.Cron when workers are introduced.
+# Oban powers background jobs and scheduled maintenance.
 config :elixir_react_starter, Oban,
   repo: ElixirReactStarter.Repo,
   engine: Oban.Engines.Basic,
   queues: [default: 10],
   plugins: [
-    {Oban.Plugins.Pruner, max_age: 60 * 60 * 24 * 7}
+    {Oban.Plugins.Pruner, max_age: 60 * 60 * 24 * 7},
+    {Oban.Plugins.Cron,
+     crontab: [
+       {"0 * * * *", ElixirReactStarter.Workers.PruneUserTokensWorker}
+     ]}
   ]
 
 # Configure the endpoint
