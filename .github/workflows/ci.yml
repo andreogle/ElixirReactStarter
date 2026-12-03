@@ -55,7 +55,7 @@ jobs:
       # developers use locally. `cache: true` caches the toolchain so the
       # one-time Erlang source compile doesn't repeat on every run.
       - name: Set up Erlang / Elixir / Node (mise)
-        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         with:
           cache: true
 
@@ -179,7 +179,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Erlang / Elixir / Node (mise)
-        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         with:
           cache: true
 
