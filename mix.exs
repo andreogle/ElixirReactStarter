@@ -122,7 +122,7 @@ defmodule ElixirReactStarter.MixProject do
   # Type `mix help deps` for examples and options.
   defp deps do
     [
-      {:argon2_elixir, "~> 4.1"},
+      {:argon2_elixir, "~> 5.0"},
       {:inertia, "~> 3.1"},
       # Optional in inertia 3; the default Node.js SSR adapter needs it.
       {:nodejs, ">= 3.1.4 and < 4.0.0"},
