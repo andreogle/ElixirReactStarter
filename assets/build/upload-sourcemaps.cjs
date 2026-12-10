@@ -16,31 +16,19 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { SentryCli } = require('@sentry/cli');
+const { createSentrySDK } = require('@sentry/cli');
 
-const ASSETS_DIR = path.join(__dirname, '..', '..', 'priv', 'static', 'assets');
+const DEFAULT_ASSETS_DIR = path.join(__dirname, '..', '..', 'priv', 'static', 'assets');
 
-const authToken = process.env.SENTRY_AUTH_TOKEN;
-const org = process.env.SENTRY_ORG;
-const project = process.env.SENTRY_PROJECT;
-// Tag the upload with the deploy's commit SHA (Render's RENDER_GIT_COMMIT)
-// so it matches the release runtime events report. Source maps still
-// resolve without it — the injected debug IDs are what Sentry matches on.
-const release = process.env.SENTRY_RELEASE || process.env.RENDER_GIT_COMMIT;
-
-async function uploadSourceMaps() {
-  const cli = new SentryCli(null, { authToken });
+async function uploadSourceMaps({ assetsDir, authToken, org, project, release, createSdk = createSentrySDK }) {
+  const sentry = createSdk({ token: authToken, org, project });
 
   // Inject must run before upload: it stamps a debug ID into each .js and
   // its .map so Sentry can pair minified frames with the original source.
-  await cli.execute(['sourcemaps', 'inject', ASSETS_DIR], true);
+  await sentry.sourcemap.inject({ directory: assetsDir });
 
-  const uploadArgs = ['sourcemaps', 'upload', '--org', org, '--project', project];
-  if (release) {
-    uploadArgs.push('--release', release);
-  }
-  uploadArgs.push(ASSETS_DIR);
-  await cli.execute(uploadArgs, true);
+  const uploadParams = release ? { directory: assetsDir, release } : { directory: assetsDir };
+  await sentry.sourcemap.upload(uploadParams);
 }
 
 function deleteSourceMaps(dir) {
@@ -57,26 +45,42 @@ function deleteSourceMaps(dir) {
   return deleted;
 }
 
-async function main() {
+async function main(options = {}) {
+  const env = options.env || process.env;
+  const assetsDir = options.assetsDir || DEFAULT_ASSETS_DIR;
+  const authToken = env.SENTRY_AUTH_TOKEN;
+  const org = env.SENTRY_ORG;
+  const project = env.SENTRY_PROJECT;
+  // Tag the upload with the deploy's commit SHA (Render's RENDER_GIT_COMMIT)
+  // so it matches the release runtime events report. Source maps still
+  // resolve without it — the injected debug IDs are what Sentry matches on.
+  const release = env.SENTRY_RELEASE || env.RENDER_GIT_COMMIT;
+  const stdout = options.stdout || process.stdout;
+  const stderr = options.stderr || process.stderr;
+
   if (authToken && org && project) {
     // Build scripts run outside the app's `go()` convention; a try/catch at
     // this top-level boundary keeps an upload failure from failing the build.
     try {
-      await uploadSourceMaps();
-      process.stdout.write('sentry: uploaded source maps\n');
+      await uploadSourceMaps({ assetsDir, authToken, org, project, release, createSdk: options.createSdk });
+      stdout.write('sentry: uploaded source maps\n');
     } catch (error) {
-      process.stderr.write(
+      stderr.write(
         `sentry: source map upload failed (continuing): ${error instanceof Error ? error.message : String(error)}\n`
       );
     }
   } else {
-    process.stdout.write('sentry: SENTRY_AUTH_TOKEN/ORG/PROJECT not set — skipping source map upload\n');
+    stdout.write('sentry: SENTRY_AUTH_TOKEN/ORG/PROJECT not set — skipping source map upload\n');
   }
 
   // Always remove the .map files so they're never digested or served,
   // whether the upload ran, was skipped, or failed.
-  const deleted = deleteSourceMaps(ASSETS_DIR);
-  process.stdout.write(`sentry: removed ${deleted} .map file(s) from the served bundle\n`);
+  const deleted = deleteSourceMaps(assetsDir);
+  stdout.write(`sentry: removed ${deleted} .map file(s) from the served bundle\n`);
 }
 
-main();
+if (require.main === module) {
+  main();
+}
+
+module.exports = { deleteSourceMaps, main, uploadSourceMaps };

@@ -73,8 +73,8 @@
         "noReactStringRefs": "error",
         "noUntrustedLicenses": {
           "level": "warn",
-          // The existing Sentry CLI dependency uses this license.
-          "options": { "allow": ["FSL-1.1-MIT"] }
+          // Sentry CLI v4 uses this license.
+          "options": { "allow": ["FSL-1.1-Apache-2.0"] }
         }
       },
       "style": {
