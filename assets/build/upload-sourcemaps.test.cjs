@@ -3,10 +3,10 @@
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
-const { createSentrySDK } = require('@sentry/cli');
 const { main } = require('./upload-sourcemaps.cjs');
 
 function writeBundle(dir, name) {
@@ -41,6 +41,59 @@ function captureStream() {
   };
 }
 
+function respondToFakeSentryRequest(req, res, port, failAssemble) {
+  res.setHeader('content-type', 'application/json');
+
+  if (req.method === 'GET' && req.url?.endsWith('/chunk-upload/')) {
+    res.end(
+      JSON.stringify({
+        url: `http://127.0.0.1:${port}/api/0/organizations/test-org/chunk-upload/`,
+        chunkSize: 8_388_608,
+        chunksPerRequest: 64,
+        maxFileSize: 2_147_483_648,
+        maxRequestSize: 33_554_432,
+        concurrency: 1,
+        hashAlgorithm: 'sha1',
+        compression: ['gzip'],
+        accept: ['debug_files', 'release_files', 'artifact_bundles'],
+      })
+    );
+    return;
+  }
+
+  if (req.method === 'POST' && req.url?.endsWith('/chunk-upload/')) {
+    res.end(JSON.stringify({}));
+    return;
+  }
+
+  if (req.method === 'POST' && req.url?.endsWith('/artifactbundle/assemble/')) {
+    res.statusCode = failAssemble ? 403 : 200;
+    res.end(JSON.stringify(failAssemble ? { detail: 'forbidden' } : { state: 'ok', missingChunks: [] }));
+    return;
+  }
+
+  res.statusCode = 404;
+  res.end(JSON.stringify({ detail: 'not found' }));
+}
+
+async function startFakeSentryServer(t, { failAssemble = false } = {}) {
+  const requests = [];
+  const server = http.createServer((req, res) => {
+    const bodyChunks = [];
+    req.on('data', (chunk) => bodyChunks.push(chunk));
+    req.on('end', () => {
+      const body = Buffer.concat(bodyChunks).toString('utf8');
+      requests.push({ method: req.method, url: req.url, body });
+      respondToFakeSentryRequest(req, res, server.address().port, failAssemble);
+    });
+  });
+
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const { port } = server.address();
+  return { url: `http://127.0.0.1:${port}`, requests };
+}
+
 test('skips upload when credentials are missing and removes .map files', async (t) => {
   const assetsDir = makeAssetsDir(t);
   const stdout = captureStream();
@@ -56,43 +109,33 @@ test('skips upload when credentials are missing and removes .map files', async (
   assert.equal(fs.existsSync(path.join(assetsDir, 'app.js')), true);
 });
 
-test('injects debug IDs via @sentry/cli v4 SDK, uploads with release, and removes .map files', async (t) => {
+test('injects debug IDs, reaches org-level assemble endpoint, and removes .map files', async (t) => {
   const assetsDir = makeAssetsDir(t);
+  const { url, requests } = await startFakeSentryServer(t);
   const stdout = captureStream();
   const stderr = captureStream();
-  const calls = { sdkOptions: null, uploadParams: null };
-
-  function createSdk(options) {
-    calls.sdkOptions = options;
-    const realSdk = createSentrySDK(options);
-    assert.equal(typeof realSdk.sourcemap.inject, 'function');
-    assert.equal(typeof realSdk.sourcemap.upload, 'function');
-    return {
-      sourcemap: {
-        inject: (params) => realSdk.sourcemap.inject(params),
-        upload(params) {
-          calls.uploadParams = params;
-          return Promise.resolve();
-        },
-      },
-    };
-  }
 
   await main({
     assetsDir,
     env: {
-      SENTRY_AUTH_TOKEN: 'test-token',
+      SENTRY_AUTH_TOKEN: 'sntrys_test_token',
       SENTRY_ORG: 'test-org',
       SENTRY_PROJECT: 'test-project',
+      SENTRY_URL: url,
       RENDER_GIT_COMMIT: 'abc1234',
     },
-    createSdk,
     stdout,
     stderr,
   });
 
-  assert.deepEqual(calls.sdkOptions, { token: 'test-token', org: 'test-org', project: 'test-project' });
-  assert.deepEqual(calls.uploadParams, { directory: assetsDir, release: 'abc1234' });
+  const assemble = requests.find(
+    (r) => r.method === 'POST' && r.url === '/api/0/organizations/test-org/artifactbundle/assemble/'
+  );
+  assert.ok(assemble, 'expected POST to org-level artifactbundle/assemble endpoint');
+  const payload = JSON.parse(assemble.body);
+  assert.equal(payload.version, 'abc1234');
+  assert.deepEqual(payload.projects, ['test-project']);
+
   assert.match(fs.readFileSync(path.join(assetsDir, 'app.js'), 'utf8'), /\/\/# debugId=/u);
   assert.match(fs.readFileSync(path.join(assetsDir, 'chunks', 'chunk.js'), 'utf8'), /\/\/# debugId=/u);
   assert.equal(fs.existsSync(path.join(assetsDir, 'app.js.map')), false);
@@ -103,31 +146,23 @@ test('injects debug IDs via @sentry/cli v4 SDK, uploads with release, and remove
 
 test('still removes .map files and does not throw when upload fails', async (t) => {
   const assetsDir = makeAssetsDir(t);
+  const { url } = await startFakeSentryServer(t, { failAssemble: true });
   const stdout = captureStream();
   const stderr = captureStream();
-
-  function createSdk() {
-    return {
-      sourcemap: {
-        inject: () => Promise.resolve(),
-        upload: () => Promise.reject(new Error('network down')),
-      },
-    };
-  }
 
   await main({
     assetsDir,
     env: {
-      SENTRY_AUTH_TOKEN: 'test-token',
+      SENTRY_AUTH_TOKEN: 'sntrys_test_token',
       SENTRY_ORG: 'test-org',
       SENTRY_PROJECT: 'test-project',
+      SENTRY_URL: url,
     },
-    createSdk,
     stdout,
     stderr,
   });
 
-  assert.match(stderr.output(), /source map upload failed \(continuing\): network down/u);
+  assert.match(stderr.output(), /source map upload failed \(continuing\):/u);
   assert.match(stdout.output(), /removed 2 \.map file\(s\)/u);
   assert.equal(fs.existsSync(path.join(assetsDir, 'app.js.map')), false);
   assert.equal(fs.existsSync(path.join(assetsDir, 'chunks', 'chunk.js.map')), false);

@@ -20,8 +20,12 @@ const { createSentrySDK } = require('@sentry/cli');
 
 const DEFAULT_ASSETS_DIR = path.join(__dirname, '..', '..', 'priv', 'static', 'assets');
 
-async function uploadSourceMaps({ assetsDir, authToken, org, project, release, createSdk = createSentrySDK }) {
-  const sentry = createSdk({ token: authToken, org, project });
+async function uploadSourceMaps({ assetsDir, authToken, org, project, release, env }) {
+  // Given an org and project, the SDK limits its session to that one project
+  // and refuses org-level endpoints itself, before any request leaves. The
+  // upload assembles its bundle at organizations/:org/artifactbundle/assemble/,
+  // so the limit has to be off. The token's own scopes still apply.
+  const sentry = createSentrySDK({ token: authToken, org, project, limitToTarget: false, env });
 
   // Inject must run before upload: it stamps a debug ID into each .js and
   // its .map so Sentry can pair minified frames with the original source.
@@ -62,7 +66,7 @@ async function main(options = {}) {
     // Build scripts run outside the app's `go()` convention; a try/catch at
     // this top-level boundary keeps an upload failure from failing the build.
     try {
-      await uploadSourceMaps({ assetsDir, authToken, org, project, release, createSdk: options.createSdk });
+      await uploadSourceMaps({ assetsDir, authToken, org, project, release, env });
       stdout.write('sentry: uploaded source maps\n');
     } catch (error) {
       stderr.write(
