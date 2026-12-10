@@ -83,6 +83,30 @@ defmodule ElixirReactStarterWeb.UserAuthTest do
       assert redirected_to(conn) == ~p"/login"
       assert get_session(conn, @return_to_key) == nil
     end
+
+    test "does not store return_to for prefetches or Inertia partial reloads", %{conn: conn} do
+      for {header, value} <- [
+            {"purpose", "prefetch"},
+            {"sec-purpose", "prefetch"},
+            {"x-inertia-partial-data", "items,errors"}
+          ] do
+        halted =
+          :get
+          |> Plug.Test.conn("/some/page")
+          |> put_req_header(header, value)
+          |> Map.put(:secret_key_base, conn.secret_key_base)
+          |> Plug.Session.call(
+            Plug.Session.init(store: :cookie, key: "_test", signing_salt: "test")
+          )
+          |> fetch_session()
+          |> Phoenix.Controller.fetch_flash()
+          |> UserAuth.require_authenticated_user([])
+
+        assert halted.halted
+        assert redirected_to(halted) == ~p"/login"
+        assert get_session(halted, @return_to_key) == nil
+      end
+    end
   end
 
   describe "redirect_if_user_is_authenticated/2" do

@@ -30,7 +30,7 @@ export default function Toaster() {
                 dismissToast(id);
               }
             }}
-            className="pointer-events-auto flex items-start gap-3 rounded border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900"
+            className="pointer-events-auto flex w-fit max-w-full items-start gap-3 rounded border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900"
           >
             <Icon className={`mt-0.5 size-5 shrink-0 ${iconColor[variant]}`} aria-hidden="true" />
             <RadixToast.Description className="flex-1 text-sm">{description}</RadixToast.Description>
@@ -43,8 +43,11 @@ export default function Toaster() {
           </RadixToast.Root>
         );
       })}
+      {/* Top-centre with pointer-events-none on the viewport keeps toasts out of
+        the way of bottom-right dialog/form footer buttons and avoids Radix's
+        hover-to-pause deadlock when a pointer passes through the viewport box. */}
       {/* biome-ignore lint/nursery/noTailwindArbitraryValue: viewport-relative cap has no utility form. */}
-      <RadixToast.Viewport className="fixed right-4 bottom-4 z-50 flex w-96 max-w-[calc(100vw-2rem)] flex-col gap-2 outline-none" />
+      <RadixToast.Viewport className="pointer-events-none fixed top-4 left-1/2 z-50 flex w-96 max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-col items-center gap-2 outline-none" />
     </RadixToast.Provider>
   );
 }

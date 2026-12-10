@@ -62,9 +62,9 @@ defmodule ElixirReactStarterWeb.UserAuth do
 
   Stashes the requested path in the session as `user_return_to` so
   `log_in_user/2` can bounce the user there after a successful login.
-  Only GET requests are saved — re-issuing a POST/PUT/DELETE after
-  login would replay state-changing actions silently. Only local paths
-  are saved (open-redirect guard).
+  Only deliberate GET page visits are saved — non-GET requests (which
+  would replay state-changing actions), prefetches, and Inertia partial
+  reloads are skipped. Only local paths are saved (open-redirect guard).
   """
   def require_authenticated_user(conn, _opts) do
     if conn.assigns[:current_user] do
@@ -79,11 +79,24 @@ defmodule ElixirReactStarterWeb.UserAuth do
   end
 
   defp maybe_store_return_to(%Plug.Conn{method: "GET"} = conn) do
-    path = current_path(conn)
-    if LocalPath.local?(path), do: put_session(conn, @return_to_key, path), else: conn
+    if background_request?(conn) do
+      conn
+    else
+      path = current_path(conn)
+      if LocalPath.local?(path), do: put_session(conn, @return_to_key, path), else: conn
+    end
   end
 
   defp maybe_store_return_to(conn), do: conn
+
+  # Prefetches and Inertia partial reloads are not deliberate page visits;
+  # saving their path when one lands right after logout would bounce the next
+  # login to the previous user's page.
+  defp background_request?(conn) do
+    get_req_header(conn, "purpose") == ["prefetch"] or
+      get_req_header(conn, "sec-purpose") == ["prefetch"] or
+      get_req_header(conn, "x-inertia-partial-data") != []
+  end
 
   @doc """
   Redirects authenticated users away from guest-only pages (login,
