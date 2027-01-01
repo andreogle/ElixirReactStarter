@@ -12,10 +12,11 @@ defmodule ElixirReactStarterWeb.SettingsControllerTest do
 
   describe "GET /settings" do
     @tag :authenticated
-    test "renders the Settings Inertia page", %{conn: conn} do
+    test "renders the Settings Inertia page client-side only", %{conn: conn} do
       conn = get(conn, ~p"/settings")
       assert html_response(conn, 200)
       assert inertia_component(conn) == "Settings"
+      assert conn.private[:inertia_ssr] == false
     end
 
     test "redirects to /login when not authenticated", %{conn: conn} do
@@ -147,12 +148,19 @@ defmodule ElixirReactStarterWeb.SettingsControllerTest do
 
   describe "DELETE /settings/account" do
     @tag :authenticated
-    test "deletes the user and clears the session", %{conn: conn, user: user} do
+    test "deletes the user, clears the session, and clears encrypted browser history", %{
+      conn: conn,
+      user: user
+    } do
       conn = delete(conn, ~p"/settings/account", %{password: "valid_password123"})
 
       assert redirected_to(conn) == ~p"/"
       assert get_session(conn, "user_token") == nil
       refute Accounts.get_user_by_email(user.email)
+
+      landed = conn |> recycle() |> get(~p"/")
+      assert landed.private[:inertia_clear_history] == true
+      assert html_response(landed, 200) =~ ~s("clearHistory":true)
     end
 
     @tag :authenticated

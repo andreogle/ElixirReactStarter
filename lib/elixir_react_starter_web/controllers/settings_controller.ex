@@ -22,7 +22,7 @@ defmodule ElixirReactStarterWeb.SettingsController do
   action_fallback ElixirReactStarterWeb.FallbackController
 
   def show(conn, _params) do
-    render_inertia(conn, "Settings")
+    render_inertia(conn, "Settings", ssr: false)
   end
 
   # =============================================================================
@@ -138,6 +138,7 @@ defmodule ElixirReactStarterWeb.SettingsController do
       {:ok, _user} ->
         conn
         |> UserAuth.renew_session()
+        |> clear_history()
         |> put_flash(:info, dgettext("app", "Your account has been deleted."))
         |> redirect(to: ~p"/")
 

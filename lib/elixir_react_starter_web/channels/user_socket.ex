@@ -2,7 +2,7 @@ defmodule ElixirReactStarterWeb.UserSocket do
   @moduledoc """
   The persistent WebSocket every authenticated tab opens. Auth is by
   signed `Phoenix.Token` minted in `ElixirReactStarterWeb.Plugs.SharedData`
-  on every page response and rotated as the session changes.
+  as an Inertia once prop and refreshed as the session changes or expires.
 
   `id/1` returns a deterministic per-user topic so the application can
   force-disconnect every tab a given user has open (broadcast
@@ -33,6 +33,11 @@ defmodule ElixirReactStarterWeb.UserSocket do
 
   @impl Phoenix.Socket
   def id(socket), do: "user_socket:#{socket.assigns.user_id}"
+
+  @doc """
+  Maximum token age in seconds accepted by `connect/3`.
+  """
+  def max_age, do: @max_age
 
   @doc """
   The salt used by both signing (in SharedData) and verification (here).

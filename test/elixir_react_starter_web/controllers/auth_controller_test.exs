@@ -118,10 +118,14 @@ defmodule ElixirReactStarterWeb.AuthControllerTest do
   # =============================================================================
   describe "DELETE /logout" do
     @tag :authenticated
-    test "clears the session and redirects to /", %{conn: conn} do
+    test "clears the session and encrypted browser history and redirects to /", %{conn: conn} do
       conn = delete(conn, ~p"/logout")
       assert redirected_to(conn) == ~p"/"
       assert get_session(conn, "user_token") == nil
+
+      landed = conn |> recycle() |> get(~p"/")
+      assert landed.private[:inertia_clear_history] == true
+      assert html_response(landed, 200) =~ ~s("clearHistory":true)
     end
   end
 

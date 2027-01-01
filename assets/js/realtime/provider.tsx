@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import type { Channel, Socket } from 'phoenix';
 import { createContext, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { acquireChannel, liveTransport } from './liveTransport';
 import { createSocket } from './socket';
 import type { ChannelEntry, ChannelStatus, ConnectionStatus } from './types';
 
@@ -20,14 +21,16 @@ export interface RealtimeContextValue {
 export const RealtimeContext = createContext<RealtimeContextValue | undefined>(undefined);
 
 /**
- * Owns the single Phoenix.Socket the React tree shares.
+ * Owns the single Phoenix.Socket the React tree shares (including Inertia
+ * live props via `liveTransport`).
  *
  * Lifecycle:
- *  1. Reads `socket_token` and `current_user.id` from the latest
- *     Inertia page.
- *  2. When the token or user-id changes, tears down the existing
- *     socket and starts fresh. Handles login, logout, account switch.
- *  3. Auto-joins `global` and `user:<id>` while connected.
+ *  1. Reads `socket_token` (cached as an Inertia once prop) and
+ *     `current_user.id` from the latest Inertia page.
+ *  2. When the user or token changes (login, logout, account switch, or
+ *     once-prop expiry), tears down the existing socket and starts fresh.
+ *  3. Auto-joins `global` and `user:<id>` while connected, sharing channels
+ *     with Inertia live props via `acquireChannel`.
  *
  * SSR safety: every side effect is inside `useEffect`, which doesn't
  * run on the server. The provider renders an empty default context
@@ -45,24 +48,17 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   const [userChannel, setUserChannel] = useState<Channel | null>(null);
   const [channels, setChannels] = useState<Record<string, ChannelEntry>>({});
 
-  // Ref counts for ad-hoc channels — bookkeeping kept out of state.
-  const refCountsRef = useRef<Record<string, number>>({});
+  // Per-topic release stack for ad-hoc `useChannel(topic)` callers.
+  const releasesRef = useRef<Record<string, (() => void)[]>>({});
 
   // ===========================================================================
-  // Socket lifecycle — keyed on userId only.
-  //
-  // SharedData mints a fresh socket_token on every page response, so
-  // depending on `token` here would tear down and re-create the socket
-  // on every Inertia navigation. Instead the effect captures the
-  // token-at-login from the closure and reuses it for the life of the
-  // session. The token is valid for 7 days (see UserSocket @max_age),
-  // well past any normal browsing session. If a user logs out and
-  // back in, userId flips through null and the socket is re-created
-  // with the fresh token at that point.
+  // Socket lifecycle — `socket_token` is an Inertia once prop, so it stays
+  // stable across navigations and only rotates on login, logout, account
+  // switch, or expiry.
   // ===========================================================================
-  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on userId only; `token` rotates every page response (see above).
   useEffect(() => {
     if (!(token && userId)) {
+      liveTransport.setSocket(null);
       setStatus('idle');
       return;
     }
@@ -75,18 +71,20 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     next.onError(() => setStatus('errored'));
 
     next.connect();
+    liveTransport.setSocket(next);
     setSocket(next);
 
     return () => {
+      liveTransport.setSocket(null);
       next.disconnect();
       setSocket(null);
       setStatus('idle');
-      refCountsRef.current = {};
+      releasesRef.current = {};
       setChannels({});
       setGlobalChannel(null);
       setUserChannel(null);
     };
-  }, [userId]);
+  }, [userId, token]);
 
   // ===========================================================================
   // Auto-join `global`
@@ -97,12 +95,11 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const channel = socket.channel('global');
-    channel.join();
+    const { channel, release } = acquireChannel(socket, 'global');
     setGlobalChannel(channel);
 
     return () => {
-      channel.leave();
+      release();
       setGlobalChannel(null);
     };
   }, [socket]);
@@ -116,19 +113,18 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const channel = socket.channel(`user:${userId}`);
-    channel.join();
+    const { channel, release } = acquireChannel(socket, `user:${userId}`);
     setUserChannel(channel);
 
     return () => {
-      channel.leave();
+      release();
       setUserChannel(null);
     };
   }, [socket, userId]);
 
   // ===========================================================================
-  // Ad-hoc channels via useChannel(topic) — ref-counted join/leave so
-  // two components asking for the same topic share one Phoenix Channel.
+  // Ad-hoc channels via useChannel(topic) — shared with `acquireChannel` so
+  // multiple components and live props on the same topic share one channel.
   // ===========================================================================
   const updateChannelStatus = useCallback((topic: string, nextStatus: ChannelStatus, error: ChannelEntry['error']) => {
     setChannels((prev) => {
@@ -146,45 +142,44 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      const current = refCountsRef.current[topic] ?? 0;
-      refCountsRef.current[topic] = current + 1;
-      if (current > 0) {
-        return;
+      const list = releasesRef.current[topic] ?? [];
+      const isFirst = list.length === 0;
+      const onStatus = isFirst
+        ? (nextStatus: ChannelStatus, nextError: ChannelEntry['error']) => {
+            updateChannelStatus(topic, nextStatus, nextError);
+          }
+        : undefined;
+
+      const { channel, status: initialStatus, error, release } = acquireChannel(socket, topic, undefined, onStatus);
+      list.push(release);
+      releasesRef.current[topic] = list;
+
+      if (isFirst) {
+        setChannels((prev) => ({
+          ...prev,
+          [topic]: { channel, status: initialStatus, error },
+        }));
       }
-
-      const channel = socket.channel(topic);
-      setChannels((prev) => ({
-        ...prev,
-        [topic]: { channel, status: 'joining', error: null },
-      }));
-
-      channel
-        .join()
-        .receive('ok', () => updateChannelStatus(topic, 'joined', null))
-        .receive('error', (reply: { reason?: string }) =>
-          updateChannelStatus(topic, 'errored', { reason: reply.reason ?? 'unknown' })
-        );
     },
     [socket, updateChannelStatus]
   );
 
   const leaveChannel = useCallback((topic: string) => {
-    const current = refCountsRef.current[topic] ?? 0;
-    if (current <= 0) {
+    const list = releasesRef.current[topic];
+    if (!list || list.length === 0) {
       return;
     }
 
-    const next = current - 1;
-    refCountsRef.current[topic] = next;
-    if (next > 0) {
+    const release = list.pop();
+    release?.();
+
+    if (list.length > 0) {
       return;
     }
 
-    delete refCountsRef.current[topic];
+    delete releasesRef.current[topic];
 
     setChannels((prev) => {
-      const entry = prev[topic];
-      entry?.channel.leave();
       const { [topic]: _removed, ...rest } = prev;
       return rest;
     });

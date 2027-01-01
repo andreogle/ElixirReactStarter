@@ -16,6 +16,7 @@ defmodule ElixirReactStarter.Application do
     # config is static (config/config.exs), so this always returns :ok;
     # matching it documents that and fails loudly on a genuine misconfig.
     :ok = Logger.add_handlers(:elixir_react_starter)
+    :ok = ElixirReactStarter.Sentry.attach_telemetry()
 
     # Initialize the monotonic UUID v7 counter before any process can mint an
     # id, so primary keys are strictly ordered from the very first insert.

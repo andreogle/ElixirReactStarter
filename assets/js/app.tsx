@@ -3,14 +3,16 @@
 import { identifyViewer } from './sentry';
 import './i18n/index';
 import { createInertiaApp, router } from '@inertiajs/react';
-import { createElement, StrictMode, useEffect } from 'react';
+import { StrictMode, useEffect } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
-import pages, { serverRenderedPages } from './_pages';
+import pages from './_pages';
 import { AppProviders } from './app-providers';
 import ErrorBoundary from './components/ErrorBoundary';
 import Toaster from './components/Toaster';
 import { toast } from './components/toast';
 import { syncLocale } from './i18n/syncLocale';
+import { resolveLayout } from './layouts/resolveLayout';
+import { liveTransport } from './realtime/liveTransport';
 import { go } from './result';
 import { startThemeWatcher } from './theme';
 import type { Flash } from './types';
@@ -27,35 +29,48 @@ function applyFlash(flash?: Flash) {
   }
 }
 
-// Guards against StrictMode's deliberate double-invocation of effects in
-// dev, which would otherwise raise the same flash twice.
-let initialFlashApplied = false;
-
 /**
- * Raises the flash from the *initial* page load, from an effect.
- *
- * Toasts live in a store outside React, so queueing one before the first
- * render would put a toast in the client's tree that the server never
- * rendered — a hydration mismatch, and React would discard the
- * server-rendered DOM it was meant to adopt. Effects run after the
- * hydration commit, so the toast arrives in a follow-up render instead.
- *
- * Renders nothing, so it costs no DOM on either side.
+ * Queues Inertia `flash` events that arrive before React finishes hydrating
+ * (e.g. initial-load flash) so the toast store never mutates during hydration,
+ * then flushes them once on mount and forwards subsequent `flash` events
+ * immediately. Using a single listener avoids double-toasting when `router.init`
+ * resolves history decryption asynchronously.
  */
-function InitialFlash({ flash }: { flash?: Flash }) {
-  useEffect(() => {
-    if (initialFlashApplied) {
+function createFlashQueue(): () => void {
+  let ready = false;
+  const pending: Flash[] = [];
+
+  router.on('flash', (event) => {
+    if (ready) {
+      applyFlash(event.detail.flash);
+    } else {
+      pending.push(event.detail.flash);
+    }
+  });
+
+  return () => {
+    if (ready) {
       return;
     }
-    initialFlashApplied = true;
-    applyFlash(flash);
-  }, [flash]);
+    ready = true;
+    for (const flash of pending.splice(0)) {
+      applyFlash(flash);
+    }
+  };
+}
+
+function FlushOnMount({ flush }: { flush: () => void }) {
+  useEffect(() => {
+    flush();
+  }, [flush]);
 
   return null;
 }
 
 const startApp = () => {
   return createInertiaApp({
+    layout: resolveLayout,
+    live: { transport: liveTransport },
     resolve: async (name) => {
       const loader = pages[name];
       if (!loader) {
@@ -90,11 +105,9 @@ const startApp = () => {
         });
       }
 
-      // Client-initiated visits: `success` fires for every successful visit,
-      // including same-URL POST → redirect flows (where `navigate` is skipped
-      // because Inertia treats same-URL responses as history replace).
+      const flushFlash = createFlashQueue();
+
       router.on('success', (event) => {
-        applyFlash(event.detail.page.flash);
         identifyViewer(event.detail.page.props);
       });
 
@@ -106,44 +119,26 @@ const startApp = () => {
       const tree = (
         <StrictMode>
           {/* AppProviders lives INSIDE Inertia's <App> because the providers
-            it wraps consume page context (usePage). Using App's children
-            render prop keeps the provider tree mounted across page
-            navigations — only the inner <Component> swaps — so anything
-            long-lived (sockets, caches, listeners) survives route changes. */}
+            it wraps consume page context (usePage). Passing `renderPage` from
+            App's children render prop keeps both AppProviders and persistent
+            layouts mounted across page navigations, while ErrorBoundary
+            resets any caught error via `resetKey` without remounting them. */}
           <App {...props}>
-            {({ Component, props: pageProps, key }) => (
+            {({ key, renderPage }) => (
               <AppProviders>
-                {/* Keyed on the page key so navigation remounts the boundary
-                  and clears any caught error — long-lived providers above
-                  stay mounted. */}
-                <ErrorBoundary key={key ?? undefined}>{createElement(Component, pageProps)}</ErrorBoundary>
+                <ErrorBoundary resetKey={key}>{renderPage()}</ErrorBoundary>
               </AppProviders>
             )}
           </App>
-          <InitialFlash flash={props.initialPage.flash} />
+          <FlushOnMount flush={flushFlash} />
           <Toaster />
         </StrictMode>
       );
 
-      // Match the mount to how the page was actually produced.
-      //
-      // For a `pages/ssr/` page the server sent real markup, which the browser
-      // has already parsed and painted; `hydrateRoot` adopts it, where
-      // `createRoot` clears the container and builds the whole tree again. It
-      // also surfaces divergence between the two renders, which the silent
-      // rebuild never did.
-      //
-      // A `pages/client/` page is deliberately absent from the SSR bundle and
-      // renders as a server-side no-op, so there is nothing to adopt. Hydrating
-      // one fails the match on every load and pushes React through its recovery
-      // path to reach the same result `createRoot` reaches directly.
-      //
-      // Both branches render the identical tree — only the mount differs. This
-      // is also why `ssr.tsx` renders `<Toaster />`: anything at the root on one
-      // side but not the other is a mismatch.
-      // A failed server render falls back to an empty container. Mount it
-      // fresh instead of making React recover from a hydration mismatch.
-      if (serverRenderedPages.has(props.initialPage.component) && el.hasAttribute('data-server-rendered')) {
+      // Hydrate when the server actually rendered markup (`pages/ssr/`);
+      // plain-render client-only pages (`ssr: false`) and production SSR
+      // fallbacks, which send an empty container without `data-server-rendered`.
+      if (el.hasAttribute('data-server-rendered')) {
         hydrateRoot(el, tree);
       } else {
         createRoot(el).render(tree);

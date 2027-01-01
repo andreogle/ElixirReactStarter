@@ -9,6 +9,7 @@ import Config
 
 config :inertia,
   endpoint: ElixirReactStarterWeb.Endpoint,
+  static_paths: ["/assets/app.js", "/assets/css/app.css"],
   history: [encrypt: true],
   ssr: true,
   raise_on_ssr_failure: true,

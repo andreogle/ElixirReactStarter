@@ -2,9 +2,10 @@ import { type InputHTMLAttributes, useId } from 'react';
 
 interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 'value' | 'onChange'> {
   label: string;
-  value: string;
-  onChange: (value: string) => void;
-  /** Server validation message for this field (`useForm().errors.<field>`). */
+  /** Omit `value`/`onChange` for uncontrolled inputs inside Inertia's `<Form>` (pass `name`). */
+  value?: string;
+  onChange?: (value: string) => void;
+  /** Server validation message for this field (`errors.<field>`). */
   error?: string;
   /** Keep the label for screen readers only, when the surrounding UI already names the field. */
   hideLabel?: boolean;
@@ -15,8 +16,9 @@ const inputClass =
 
 /**
  * The one form text input: label, input and error message, wired together for
- * assistive tech (`htmlFor`, `aria-invalid`, `aria-describedby`). Pages use this
- * instead of a raw `<input>`.
+ * assistive tech (`htmlFor`, `aria-invalid`, `aria-describedby`). Works both
+ * uncontrolled (with Inertia's `<Form>` and `name`) and controlled (`value` +
+ * `onChange` with `useForm`). Pages use this instead of a raw `<input>`.
  */
 export default function TextField({
   label,
@@ -41,7 +43,7 @@ export default function TextField({
       <input
         id={id}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={onChange ? (e) => onChange(e.target.value) : undefined}
         className={inputClass}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedByIds}
