@@ -14,10 +14,10 @@ import Link from '../components/Link';
 import LocaleSelector from '../components/LocaleSelector';
 import ThemeToggle from '../components/ThemeToggle';
 import { routes } from '../routes';
-import type { CurrentUser } from '../types';
+import type { LayoutText } from '../types';
 
 interface AppLayoutProps {
-  title: string;
+  title?: LayoutText;
   children: React.ReactNode;
 }
 
@@ -35,17 +35,17 @@ const containerClass = 'max-w-6xl mx-auto px-4 sm:px-6 lg:px-8';
 const BRAND = 'ElixirReactStarter';
 
 export default function AppLayout({ title, children }: AppLayoutProps) {
-  const { current_user } = usePage<{ current_user: CurrentUser }>().props;
-  const { url } = usePage();
+  const { props, url } = usePage();
   const { t } = useTranslation();
 
-  const displayName = current_user.email;
+  const resolvedTitle = typeof title === 'function' ? title(t) : (title ?? '');
+  const displayName = props.current_user?.email ?? '';
   const items = navItemsFor(t);
   const [currentPath] = url.split('?');
 
   return (
     <>
-      <Head title={title} />
+      <Head title={resolvedTitle} />
       <div className="min-h-screen">
         <header className="border-b border-gray-200 dark:border-gray-800">
           <div className={`${containerClass} flex items-center justify-between gap-3 py-3`}>

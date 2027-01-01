@@ -85,21 +85,35 @@ defmodule ElixirReactStarterWeb.UserAuthTest do
     end
 
     test "does not store return_to for prefetches or Inertia partial reloads", %{conn: conn} do
-      for {header, value} <- [
-            {"purpose", "prefetch"},
-            {"sec-purpose", "prefetch"},
-            {"x-inertia-partial-data", "items,errors"}
+      version = get(conn, ~p"/").private.inertia_version
+
+      for headers <- [
+            [{"purpose", "prefetch"}],
+            [{"sec-purpose", "prefetch"}],
+            [
+              {"x-inertia", "true"},
+              {"x-inertia-version", version},
+              {"x-inertia-partial-component", "Dashboard"},
+              {"x-inertia-partial-data", "items,errors"}
+            ],
+            [
+              {"x-inertia", "true"},
+              {"x-inertia-version", version},
+              {"x-inertia-partial-component", "Dashboard"},
+              {"x-inertia-partial-except", "items"}
+            ]
           ] do
         halted =
           :get
           |> Plug.Test.conn("/some/page")
-          |> put_req_header(header, value)
+          |> put_headers(headers)
           |> Map.put(:secret_key_base, conn.secret_key_base)
           |> Plug.Session.call(
             Plug.Session.init(store: :cookie, key: "_test", signing_salt: "test")
           )
           |> fetch_session()
           |> Phoenix.Controller.fetch_flash()
+          |> Inertia.Plug.call([])
           |> UserAuth.require_authenticated_user([])
 
         assert halted.halted
@@ -171,13 +185,21 @@ defmodule ElixirReactStarterWeb.UserAuthTest do
   end
 
   describe "log_out_user/1" do
-    test "deletes the session token and clears the session", %{conn: conn, user: user} do
+    test "deletes the session token, clears the session, and marks history for clearing", %{
+      conn: conn,
+      user: user
+    } do
       token = Accounts.generate_user_session_token(user)
       conn = conn |> put_session(@session_key, token) |> UserAuth.log_out_user()
 
       assert redirected_to(conn) == ~p"/"
       assert get_session(conn, @session_key) == nil
+      assert conn.private[:inertia_clear_history] == true
       refute Accounts.get_user_by_session_token(token)
     end
+  end
+
+  defp put_headers(conn, headers) do
+    Enum.reduce(headers, conn, fn {key, value}, acc -> put_req_header(acc, key, value) end)
   end
 end

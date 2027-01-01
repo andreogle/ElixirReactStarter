@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next';
+
 /**
  * App-wide TypeScript types shared across pages, components, and
  * layouts. Module augmentation for third-party libraries (e.g.
@@ -15,3 +17,9 @@ export interface Flash {
   info?: string;
   error?: string;
 }
+
+/**
+ * Static or translated text passed into persistent layout props (either via
+ * `Page.layout` or `setLayoutProps`).
+ */
+export type LayoutText = string | ((t: TFunction) => string);

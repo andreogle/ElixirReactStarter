@@ -51,6 +51,49 @@ defmodule ElixirReactStarter.Sentry do
     |> scrub_content()
   end
 
+  @deferred_rescue_handler_id "elixir-react-starter-inertia-deferred-rescue"
+
+  @doc """
+  Attaches telemetry handlers that forward rescued background/partial errors
+  to Sentry, such as `inertia_defer(..., on_error: :ignore)` failures.
+  """
+  def attach_telemetry do
+    case :telemetry.attach(
+           @deferred_rescue_handler_id,
+           [:inertia, :deferred_prop, :rescue],
+           &__MODULE__.handle_deferred_prop_rescue/4,
+           nil
+         ) do
+      :ok -> :ok
+      {:error, :already_exists} -> :ok
+    end
+  end
+
+  @doc """
+  Reports a rescued Inertia deferred-prop failure to Sentry.
+  """
+  def handle_deferred_prop_rescue(_event, _measurements, metadata, _config) do
+    prop = Map.get(metadata, :prop)
+    kind = Map.get(metadata, :kind, :error)
+    reason = Map.get(metadata, :reason)
+    stacktrace = Map.get(metadata, :stacktrace, [])
+
+    _ =
+      case kind do
+        :error ->
+          reason = Exception.normalize(:error, reason, stacktrace)
+          Sentry.capture_exception(reason, stacktrace: stacktrace, extra: %{prop: prop})
+
+        other ->
+          Sentry.capture_message(
+            "Inertia rescued deferred prop #{inspect(prop)} (#{other}): #{inspect(reason)}",
+            extra: %{prop: prop, kind: other}
+          )
+      end
+
+    :ok
+  end
+
   defp scrub_content(params) when is_map(params) do
     params
     |> Map.drop(@pii_params)

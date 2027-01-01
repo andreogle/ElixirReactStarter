@@ -7,6 +7,6 @@ defmodule ElixirReactStarterWeb.DashboardController do
   use ElixirReactStarterWeb, :controller
 
   def show(conn, _params) do
-    render_inertia(conn, "Dashboard")
+    render_inertia(conn, "Dashboard", ssr: false)
   end
 end

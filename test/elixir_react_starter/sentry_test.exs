@@ -105,4 +105,27 @@ defmodule ElixirReactStarter.SentryTest do
       assert scrubbed["name"] == "Jane"
     end
   end
+
+  describe "attach_telemetry/0 and handle_deferred_prop_rescue/4" do
+    test "attach_telemetry/0 is idempotent" do
+      assert SentryGlue.attach_telemetry() == :ok
+      assert SentryGlue.attach_telemetry() == :ok
+    end
+
+    test "handles :error, Erlang error, :exit, and :throw deferred-prop rescues" do
+      for {kind, reason} <- [
+            {:error, RuntimeError.exception("boom")},
+            {:error, :badarg},
+            {:exit, :timeout},
+            {:throw, :abort}
+          ] do
+        assert SentryGlue.handle_deferred_prop_rescue(
+                 [:inertia, :deferred_prop, :rescue],
+                 %{},
+                 %{prop: "stats", kind: kind, reason: reason, stacktrace: []},
+                 nil
+               ) == :ok
+      end
+    end
+  end
 end

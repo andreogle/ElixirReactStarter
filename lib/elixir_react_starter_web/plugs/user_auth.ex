@@ -28,6 +28,9 @@ defmodule ElixirReactStarterWeb.UserAuth do
   import Plug.Conn
   import Phoenix.Controller
 
+  import Inertia.Controller,
+    only: [clear_history: 1, inertia_partial_reload?: 1, inertia_prefetch?: 1]
+
   use Gettext, backend: ElixirReactStarterWeb.Gettext
 
   use Phoenix.VerifiedRoutes,
@@ -91,11 +94,12 @@ defmodule ElixirReactStarterWeb.UserAuth do
 
   # Prefetches and Inertia partial reloads are not deliberate page visits;
   # saving their path when one lands right after logout would bounce the next
-  # login to the previous user's page.
+  # login to the previous user's page. `inertia_prefetch?/1` checks `Purpose`;
+  # keep `Sec-Purpose` too for browser Speculation Rules.
   defp background_request?(conn) do
-    get_req_header(conn, "purpose") == ["prefetch"] or
-      get_req_header(conn, "sec-purpose") == ["prefetch"] or
-      get_req_header(conn, "x-inertia-partial-data") != []
+    inertia_prefetch?(conn) or
+      inertia_partial_reload?(conn) or
+      get_req_header(conn, "sec-purpose") == ["prefetch"]
   end
 
   @doc """
@@ -146,8 +150,8 @@ defmodule ElixirReactStarterWeb.UserAuth do
   end
 
   @doc """
-  Logs the user out by deleting the token from the database and
-  clearing the session.
+  Logs the user out by deleting the token from the database, clearing the
+  session, and instructing Inertia to clear encrypted browser history.
   """
   def log_out_user(conn) do
     token = get_session(conn, @session_key)
@@ -155,6 +159,7 @@ defmodule ElixirReactStarterWeb.UserAuth do
 
     conn
     |> renew_session()
+    |> clear_history()
     |> redirect(to: ~p"/")
   end
 

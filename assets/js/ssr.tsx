@@ -2,11 +2,11 @@ import './i18n/index';
 import { createInertiaApp } from '@inertiajs/react';
 import * as Sentry from '@sentry/node';
 import i18n from 'i18next';
-import { createElement } from 'react';
 import ReactDOMServer from 'react-dom/server';
-import pages, { ssrClientOnly } from './_ssr_pages.ts';
+import pages from './_ssr_pages.ts';
 import { AppProviders } from './app-providers';
 import Toaster from './components/Toaster';
+import { resolveLayout } from './layouts/resolveLayout';
 import { go } from './result';
 import { dataCollection, userFromProps } from './sentry-config.ts';
 
@@ -47,38 +47,28 @@ export async function render(page: any) {
   const renderApp = () => {
     return createInertiaApp({
       page,
+      layout: resolveLayout,
       render: ReactDOMServer.renderToString,
       resolve: (name) => {
         const component = pages[name];
         if (component) {
           return component;
         }
-        // Client-only pages (pages/client/*) aren't in the SSR bundle. Render
-        // nothing server-side and let the client take over, rather than failing
-        // the render. A genuinely unknown name still throws.
-        if (ssrClientOnly.has(name)) {
-          return () => null;
-        }
         throw new Error(`SSR page not found: ${name}`);
       },
-      // Mirror the client wrapping (see app.tsx): page components are
-      // rendered inside AppProviders so context-dependent components
-      // (Tooltip, etc.) work during SSR. Side-effect providers like
-      // RealtimeProvider are safe — their useEffect doesn't run server-side.
+      // Mirror the client wrapping (see app.tsx): page components and their
+      // persistent layouts render inside AppProviders so context-dependent
+      // components (Tooltip, etc.) work during SSR. Side-effect providers
+      // like RealtimeProvider are safe — their useEffect doesn't run
+      // server-side.
       //
       // `Toaster` is here for hydration, not for output: it renders an empty
       // Radix viewport element, and the client hydrates rather than rebuilds,
       // so anything the client renders at the root must exist here too or
-      // React finds unexpected DOM and discards the subtree. Toasts are
-      // always client-side — the store is empty server-side, so this emits
-      // the viewport and nothing else.
+      // React finds unexpected DOM and discards the subtree.
       setup: ({ App, props }) => (
         <>
-          <App {...props}>
-            {({ Component, props: pageProps, key }) => (
-              <AppProviders>{createElement(Component, { key: key ?? undefined, ...pageProps })}</AppProviders>
-            )}
-          </App>
+          <App {...props}>{({ renderPage }) => <AppProviders>{renderPage()}</AppProviders>}</App>
           <Toaster />
         </>
       ),

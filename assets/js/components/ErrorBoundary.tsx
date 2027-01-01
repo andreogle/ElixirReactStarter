@@ -5,6 +5,8 @@ import Button from './Button';
 
 interface Props {
   children: ReactNode;
+  /** Changing this key clears any caught error without remounting persistent layouts. */
+  resetKey?: number | null;
 }
 
 interface State {
@@ -16,9 +18,9 @@ interface State {
  * thrown by a page (or anything below it) so a single broken component
  * shows a branded fallback instead of a blank white screen.
  *
- * In `app.tsx` it's keyed on the Inertia page key, so navigating to a
- * different page remounts it and clears the error automatically — the
- * user can recover by clicking a link without a full reload.
+ * In `app.tsx` it receives Inertia's page key as `resetKey`, so
+ * navigating to another page clears any caught error without unmounting
+ * persistent layouts on normal navigations.
  *
  * This is the one place the project's "no raw try/catch" rule doesn't
  * apply: React error boundaries are the supported synchronous catch-all
@@ -29,6 +31,12 @@ export default class ErrorBoundary extends Component<Props, State> {
 
   static getDerivedStateFromError(): State {
     return { hasError: true };
+  }
+
+  componentDidUpdate(prevProps: Props) {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false });
+    }
   }
 
   // biome-ignore lint/style/useThisInClassMethods: React lifecycle method must be an instance method.
