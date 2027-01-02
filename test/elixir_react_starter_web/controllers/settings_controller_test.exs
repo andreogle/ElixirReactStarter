@@ -9,6 +9,7 @@ defmodule ElixirReactStarterWeb.SettingsControllerTest do
   import Swoosh.TestAssertions
 
   alias ElixirReactStarter.Accounts
+  alias ElixirReactStarterWeb.Endpoint
 
   describe "GET /settings" do
     @tag :authenticated
@@ -98,7 +99,11 @@ defmodule ElixirReactStarterWeb.SettingsControllerTest do
 
   describe "PUT /settings/password" do
     @tag :authenticated
-    test "updates the password and keeps the current browser logged in", %{conn: conn, user: user} do
+    test "updates the password, disconnects open sockets, and keeps the current browser logged in",
+         %{conn: conn, user: user} do
+      topic = "user_socket:#{user.id}"
+      :ok = Endpoint.subscribe(topic)
+
       conn =
         put(conn, ~p"/settings/password", %{
           current_password: "valid_password123",
@@ -106,6 +111,7 @@ defmodule ElixirReactStarterWeb.SettingsControllerTest do
         })
 
       assert redirected_to(conn) == ~p"/settings"
+      assert_receive %Phoenix.Socket.Broadcast{topic: ^topic, event: "disconnect", payload: %{}}
       # Browser stays logged in (new session token issued).
       assert get_session(conn, "user_token")
       # New password works.
@@ -148,13 +154,17 @@ defmodule ElixirReactStarterWeb.SettingsControllerTest do
 
   describe "DELETE /settings/account" do
     @tag :authenticated
-    test "deletes the user, clears the session, and clears encrypted browser history", %{
+    test "deletes the user, disconnects open sockets, and clears session and browser history", %{
       conn: conn,
       user: user
     } do
+      topic = "user_socket:#{user.id}"
+      :ok = Endpoint.subscribe(topic)
+
       conn = delete(conn, ~p"/settings/account", %{password: "valid_password123"})
 
       assert redirected_to(conn) == ~p"/"
+      assert_receive %Phoenix.Socket.Broadcast{topic: ^topic, event: "disconnect", payload: %{}}
       assert get_session(conn, "user_token") == nil
       refute Accounts.get_user_by_email(user.email)
 

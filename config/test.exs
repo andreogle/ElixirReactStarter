@@ -35,6 +35,9 @@ config :elixir_react_starter, ElixirReactStarterWeb.Endpoint,
   secret_key_base: "KsgZWbuwrS5Cm+BzSXFR0V5tOLLdCWM+VQbjxPIQoHuTQ5sExs2PS5IIE+6MwVo4",
   server: false
 
+# Test-only salt (never compiled into dev or prod).
+config :elixir_react_starter, session_signing_salt: "test-only-session-signing-salt"
+
 # In test we don't send emails
 config :elixir_react_starter, ElixirReactStarter.Mailer, adapter: Swoosh.Adapters.Test
 

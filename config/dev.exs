@@ -69,6 +69,12 @@ config :elixir_react_starter, ElixirReactStarterWeb.Endpoint,
   secret_key_base: "cxv85lAQCKdwQQYuRC7eeX4DytlQDl7mBLv283CTNcnpqtcTd2lfYbJmD9oa9DgV",
   watchers: watchers
 
+# No session signing salt is hardcoded in this template — set
+# `SESSION_SIGNING_SALT` in your environment (or add
+# `config :elixir_react_starter, :session_signing_salt, "..."` here) using a
+# value generated with `mix phx.gen.secret 32`. Without it, the first request
+# raises with instructions.
+
 # ## SSL Support
 #
 # In order to use HTTPS in development, a self-signed

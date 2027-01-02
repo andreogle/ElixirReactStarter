@@ -16,6 +16,7 @@ export default {
     themeDark: 'Dark',
     themeSystem: 'System',
     changeLanguage: 'Change language',
+    networkError: 'Network error — please check your connection and try again.',
   },
   error: {
     title: 'Something went wrong',

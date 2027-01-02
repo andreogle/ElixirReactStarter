@@ -15,20 +15,19 @@ defmodule ElixirReactStarterWeb.Plugs.SharedDataTest do
   describe "authenticated requests" do
     @describetag :authenticated
 
-    test "caches socket_token as a per-user once prop and skips re-sending when cached", %{
-      conn: conn,
-      user: user
+    test "caches socket_token as a session-scoped once prop and skips re-sending when cached", %{
+      conn: conn
     } do
       first = get(conn, ~p"/dashboard")
-      once_key = "socket_token:#{user.id}"
 
       assert html_response(first, 200)
       assert Enum.sort(inertia_shared_props(first)) == ["current_user", "locale", "socket_token"]
       assert is_binary(inertia_props(first).socket_token)
 
-      assert %{"prop" => "socket_token", "expiresAt" => expires_at} =
-               inertia_once_props(first)[once_key]
+      [{once_key, %{"prop" => "socket_token", "expiresAt" => expires_at}}] =
+        Map.to_list(inertia_once_props(first))
 
+      assert String.starts_with?(once_key, "socket_token:")
       assert is_integer(expires_at)
 
       version = first.private.inertia_version

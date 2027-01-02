@@ -85,6 +85,18 @@ defmodule ElixirReactStarter.Accounts.UserToken do
   end
 
   @doc """
+  Query checking whether a hashed session token is still active for `user_id`
+  (within #{@session_validity_in_days} days).
+  """
+  def active_session_token_hash_query(user_id, hashed_token) when is_binary(hashed_token) do
+    from t in __MODULE__,
+      where:
+        t.user_id == ^user_id and t.token == ^hashed_token and t.context == "session" and
+          t.refreshed_at > ago(^@session_validity_in_days, "day"),
+      select: true
+  end
+
+  @doc """
   Update query that slides the session's `refreshed_at` forward — but
   only if it hasn't been refreshed in the last
   #{@session_refresh_after_days} day(s). Active users stay logged in;
@@ -178,5 +190,8 @@ defmodule ElixirReactStarter.Accounts.UserToken do
           (t.context in @link_contexts and t.inserted_at <= ago(^@link_validity_in_hours, "hour"))
   end
 
-  defp hash(token), do: :crypto.hash(:sha3_256, token)
+  @doc """
+  Returns the SHA3-256 hash of a raw token.
+  """
+  def hash(token), do: :crypto.hash(:sha3_256, token)
 end

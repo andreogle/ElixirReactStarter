@@ -15,7 +15,7 @@ defmodule ElixirReactStarterWeb.Endpoint do
   @session_options [
     store: :cookie,
     key: "_elixir_react_starter_key",
-    signing_salt: "aeKwL1+9",
+    signing_salt: {__MODULE__, :session_signing_salt, []},
     same_site: "Lax",
     secure: Application.compile_env(:elixir_react_starter, :session_secure, false)
   ]
@@ -30,11 +30,16 @@ defmodule ElixirReactStarterWeb.Endpoint do
   #
   # Production builds generate both Brotli and gzip siblings. Serve the
   # encoding the client accepts, preferring Brotli when both are supported.
+  # Digested files (?vsn=d) and content-hashed esbuild chunks (assets/chunks/*)
+  # are immutable across deploys, so browsers can cache them without
+  # revalidation.
   plug Plug.Static,
     at: "/",
     from: :elixir_react_starter,
     brotli: not code_reloading?,
     gzip: not code_reloading?,
+    cache_control_for_vsn_requests: "public, max-age=31536000, immutable",
+    headers: {__MODULE__, :static_headers, []},
     only: ElixirReactStarterWeb.static_paths(),
     # Root-level filenames change after phx.digest; `only` matches exactly.
     only_matching: ~w(favicon- robots-),
@@ -91,4 +96,45 @@ defmodule ElixirReactStarterWeb.Endpoint do
   plug Plug.Head
   plug Plug.Session, @session_options
   plug ElixirReactStarterWeb.Router
+
+  @immutable_chunk_headers (if code_reloading? do
+                              []
+                            else
+                              [{"cache-control", "public, max-age=31536000, immutable"}]
+                            end)
+
+  @doc """
+  Returns the configured session signing salt, raising with setup instructions
+  if missing so no hardcoded salt ships in the template.
+  """
+  def session_signing_salt do
+    case Application.get_env(:elixir_react_starter, :session_signing_salt) do
+      salt when is_binary(salt) and byte_size(salt) > 0 ->
+        salt
+
+      _other ->
+        raise """
+        Session signing salt is not configured.
+
+        No signing salt is hardcoded in this template. Generate a unique salt
+        once with:
+
+            mix phx.gen.secret 32
+
+        Then either export it as `SESSION_SIGNING_SALT` (required in production;
+        also works in dev) or set it in your local config:
+
+            config :elixir_react_starter, :session_signing_salt, "<your-salt>"
+        """
+    end
+  end
+
+  @doc """
+  Sets long-lived immutable caching on content-hashed esbuild chunks
+  (`assets/chunks/*`), which dynamic `import()` loads without `?vsn=d`.
+  """
+  def static_headers(%Plug.Conn{path_info: ["assets", "chunks" | _]}),
+    do: @immutable_chunk_headers
+
+  def static_headers(_conn), do: []
 end

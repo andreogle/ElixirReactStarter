@@ -48,7 +48,7 @@ echo "Preparing $DEV_DATABASE and the assets..."
 mise exec -- mix do ecto.create --quiet + ecto.migrate --quiet + assets.setup + assets.build >/dev/null
 
 log=$(mktemp -t e2e-server.XXXXXX)
-PORT=$port DISABLE_WATCHERS=true mise exec -- mix phx.server >"$log" 2>&1 &
+PORT=$port DISABLE_WATCHERS=true SESSION_SIGNING_SALT="${SESSION_SIGNING_SALT:-e2e-test-session-signing-salt}" mise exec -- mix phx.server >"$log" 2>&1 &
 server=$!
 trap 'kill "$server" 2>/dev/null; wait "$server" 2>/dev/null; rm -f "$log"' EXIT
 trap 'exit 130' INT TERM

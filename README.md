@@ -67,7 +67,10 @@ mise trust && mise install
 # 2. Install deps, create + migrate the database, build assets
 mix setup
 
-# 3. Start the server
+# 3. Generate a session signing salt once (no salt is hardcoded in the template)
+export SESSION_SIGNING_SALT="$(mix phx.gen.secret 32)"
+
+# 4. Start the server
 mix phx.server   # or: iex -S mix phx.server
 ```
 
@@ -171,10 +174,12 @@ In development they're also served at
 
 ## Deployment
 
-`SECRET_KEY_BASE` must be generated **once** and kept stable across restarts — a
-changing value invalidates every session and signed cookie. Generate it a single
-time with `mix phx.gen.secret` and store it in your secrets manager or host config,
-then build and run the release image (reading the stored values from the environment):
+`SECRET_KEY_BASE` and `SESSION_SIGNING_SALT` must each be generated **once** and
+kept stable across restarts — changing either value invalidates every session and
+signed cookie. Generate them a single time (`mix phx.gen.secret` for
+`SECRET_KEY_BASE` and `mix phx.gen.secret 32` for `SESSION_SIGNING_SALT`) and
+store them in your secrets manager or host config, then build and run the release
+image (reading the stored values from the environment):
 
 ```bash
 docker build -t elixir_react_starter .
@@ -184,11 +189,13 @@ docker run -p 4000:4000 \
   -e MAILJET_SECRET="$MAILJET_SECRET" \
   -e PHX_HOST="example.com" \
   -e SECRET_KEY_BASE="$SECRET_KEY_BASE" \
+  -e SESSION_SIGNING_SALT="$SESSION_SIGNING_SALT" \
   elixir_react_starter
 ```
 
 `config/runtime.exs` requires `DATABASE_URL`, `MAILJET_API_KEY`, `MAILJET_SECRET`,
-and `SECRET_KEY_BASE` and will refuse to boot without them. `PHX_HOST` defaults to
+`SECRET_KEY_BASE`, and `SESSION_SIGNING_SALT` and will refuse to boot without
+them. `PHX_HOST` defaults to
 `example.com` but should always be set in production (it's used for absolute URLs
 in emails). The email sender is the `:mail_from` config value in `config/config.exs`
 (`{name, address}`); set it per project, or per environment in that environment's config file. `PORT` (default `4000`), `POOL_SIZE`, `ECTO_IPV6`,

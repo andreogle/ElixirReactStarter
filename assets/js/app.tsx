@@ -3,6 +3,7 @@
 import { identifyViewer } from './sentry';
 import './i18n/index';
 import { createInertiaApp, router } from '@inertiajs/react';
+import i18n from 'i18next';
 import { StrictMode, useEffect } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import pages from './_pages';
@@ -114,6 +115,17 @@ const startApp = () => {
       // History restores do not fire `success`.
       router.on('navigate', (event) => {
         identifyViewer(event.detail.page.props);
+      });
+
+      let lastNetworkErrorAt = 0;
+
+      router.on('networkError', () => {
+        const now = Date.now();
+        if (now - lastNetworkErrorAt < 5000) {
+          return;
+        }
+        lastNetworkErrorAt = now;
+        toast.error(i18n.t('common.networkError'));
       });
 
       const tree = (

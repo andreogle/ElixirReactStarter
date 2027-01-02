@@ -1,12 +1,13 @@
 defmodule ElixirReactStarterWeb.GlobalChannelTest do
   use ElixirReactStarterWeb.ChannelCase, async: true
 
-  alias ElixirReactStarterWeb.Endpoint
+  alias ElixirReactStarter.Accounts
   alias ElixirReactStarterWeb.UserSocket
 
   setup do
     user = :user |> build() |> confirmed() |> insert()
-    token = Phoenix.Token.sign(Endpoint, UserSocket.token_salt(), user.id)
+    session_token = Accounts.generate_user_session_token(user)
+    token = UserSocket.sign_token(user.id, session_token)
     {:ok, socket} = connect(UserSocket, %{"token" => token})
     %{socket: socket, user: user}
   end

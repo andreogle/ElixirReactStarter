@@ -100,6 +100,22 @@ defmodule ElixirReactStarter.Accounts do
   end
 
   @doc """
+  Returns `true` if `hashed_token` belongs to an active session for `user_id`.
+  """
+  def session_token_hash_active?(user_id, hashed_token) when is_binary(hashed_token) do
+    user_id
+    |> UserToken.active_session_token_hash_query(hashed_token)
+    |> Repo.exists?()
+  end
+
+  @doc """
+  Returns the SHA3-256 hash of a raw session token.
+  """
+  def hash_session_token(raw_token) when is_binary(raw_token) do
+    UserToken.hash(raw_token)
+  end
+
+  @doc """
   Deletes the session token matching the given raw token.
   """
   def delete_user_session_token(token) do
