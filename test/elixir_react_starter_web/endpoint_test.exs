@@ -6,7 +6,7 @@ defmodule ElixirReactStarterWeb.EndpointTest do
   describe "session_signing_salt/0" do
     test "returns the configured signing salt" do
       salt = Endpoint.session_signing_salt()
-      assert is_binary(salt) and byte_size(salt) > 0
+      assert byte_size(salt) > 0
     end
 
     test "raises with setup instructions when unconfigured or empty" do
