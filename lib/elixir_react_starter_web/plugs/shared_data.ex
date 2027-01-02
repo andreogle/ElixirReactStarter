@@ -20,7 +20,8 @@ defmodule ElixirReactStarterWeb.Plugs.SharedData do
 
   import Inertia.Controller
 
-  alias ElixirReactStarterWeb.Endpoint
+  alias ElixirReactStarter.Accounts
+  alias ElixirReactStarterWeb.UserAuth
   alias ElixirReactStarterWeb.UserJSON
   alias ElixirReactStarterWeb.UserSocket
 
@@ -31,6 +32,7 @@ defmodule ElixirReactStarterWeb.Plugs.SharedData do
 
   def call(conn, _opts) do
     user = conn.assigns[:current_user]
+    session_token = user && UserAuth.session_token(conn)
 
     conn
     # Layout assign (not an Inertia prop): root.html.heex stamps the
@@ -42,21 +44,29 @@ defmodule ElixirReactStarterWeb.Plugs.SharedData do
     )
     |> assign_shared_prop(:current_user, fn -> user && UserJSON.data(user) end)
     |> assign_shared_prop(:locale, conn.assigns.locale)
-    |> assign_shared_prop(:socket_token, socket_token_prop(user))
+    |> assign_shared_prop(:socket_token, socket_token_prop(user, session_token))
   end
 
   # Plain `nil` when anonymous (not wrapped in `inertia_once`) so navigating
   # to a guest page on logout clears any previously cached token. When signed
-  # in, key the once prop by user ID so even an account switch gets a fresh
-  # token without re-signing on every Inertia navigation.
-  defp socket_token_prop(nil), do: nil
+  # in, key the once prop by a short fingerprint of the session hash so
+  # rotating the session (password change, account switch) issues a fresh
+  # token automatically without re-signing on normal navigations.
+  defp socket_token_prop(nil, _session_token), do: nil
+  defp socket_token_prop(_user, nil), do: nil
 
-  defp socket_token_prop(user) do
+  defp socket_token_prop(user, session_token) do
     ttl = max(UserSocket.max_age() - @socket_token_buffer_seconds, 3600)
 
+    fingerprint =
+      session_token
+      |> Accounts.hash_session_token()
+      |> binary_part(0, 8)
+      |> Base.url_encode64(padding: false)
+
     inertia_once(
-      fn -> Phoenix.Token.sign(Endpoint, UserSocket.token_salt(), user.id) end,
-      as: "socket_token:#{user.id}",
+      fn -> UserSocket.sign_token(user.id, session_token) end,
+      as: "socket_token:#{fingerprint}",
       until: ttl
     )
   end

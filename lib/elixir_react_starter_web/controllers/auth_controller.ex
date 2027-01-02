@@ -26,6 +26,7 @@ defmodule ElixirReactStarterWeb.AuthController do
   alias ElixirReactStarter.Log
   alias ElixirReactStarterWeb.Email
   alias ElixirReactStarterWeb.UserAuth
+  alias ElixirReactStarterWeb.UserSocket
 
   action_fallback ElixirReactStarterWeb.FallbackController
 
@@ -240,6 +241,8 @@ defmodule ElixirReactStarterWeb.AuthController do
       user ->
         case Accounts.reset_user_password(user, %{password: password}) do
           {:ok, _user} ->
+            _ = UserSocket.disconnect(user.id)
+
             conn
             |> put_flash(:info, dgettext("app", "Password reset successfully. Please log in."))
             |> redirect(to: ~p"/login")

@@ -120,6 +120,11 @@ defmodule ElixirReactStarterWeb.UserAuth do
   # Helpers for controllers
   # =============================================================================
   @doc """
+  Returns the raw session token stored in the current session, or `nil`.
+  """
+  def session_token(conn), do: get_session(conn, @session_key)
+
+  @doc """
   Logs the user in (`put_user_session/2`) and redirects either to `user_return_to` (if `require_authenticated_user`
   stored one) or to /dashboard.
 

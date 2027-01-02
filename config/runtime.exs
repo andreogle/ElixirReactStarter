@@ -117,6 +117,18 @@ if config_env() == :prod do
   # variable instead. Generate one with `mix phx.gen.secret`.
   secret_key_base = get_env!.("SECRET_KEY_BASE")
 
+  # Session signing salt — never hardcoded in the template so forked apps
+  # can't share a salt. Generate once with `mix phx.gen.secret 32` and keep
+  # stable across restarts so existing sessions stay valid.
+  session_signing_salt =
+    System.get_env("SESSION_SIGNING_SALT") ||
+      raise """
+      environment variable SESSION_SIGNING_SALT is missing.
+      Generate a unique salt with `mix phx.gen.secret 32` and set SESSION_SIGNING_SALT in your deploy environment.
+      """
+
+  config :elixir_react_starter, :session_signing_salt, session_signing_salt
+
   host = System.get_env("PHX_HOST") || "example.com"
 
   config :elixir_react_starter, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")

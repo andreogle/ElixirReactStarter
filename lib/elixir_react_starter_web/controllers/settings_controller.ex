@@ -18,6 +18,7 @@ defmodule ElixirReactStarterWeb.SettingsController do
   alias ElixirReactStarter.Accounts
   alias ElixirReactStarterWeb.Email
   alias ElixirReactStarterWeb.UserAuth
+  alias ElixirReactStarterWeb.UserSocket
 
   action_fallback ElixirReactStarterWeb.FallbackController
 
@@ -105,9 +106,11 @@ defmodule ElixirReactStarterWeb.SettingsController do
 
     case Accounts.change_user_password(user, current_password, %{password: new_password}) do
       {:ok, updated_user} ->
-        # change_user_password wipes every session for this user. Issue
-        # a fresh one for the current browser so they stay logged in;
-        # other devices are signed out as intended.
+        # change_user_password wipes every session for this user. Force-close
+        # open WebSocket tabs on revoked sessions, and issue a fresh session
+        # for the current browser so it stays logged in and reconnects.
+        _ = UserSocket.disconnect(updated_user.id)
+
         conn
         |> UserAuth.put_user_session(updated_user)
         |> put_flash(:info, dgettext("app", "Password updated."))
@@ -136,6 +139,8 @@ defmodule ElixirReactStarterWeb.SettingsController do
 
     case Accounts.delete_user_account(user, password) do
       {:ok, _user} ->
+        _ = UserSocket.disconnect(user.id)
+
         conn
         |> UserAuth.renew_session()
         |> clear_history()

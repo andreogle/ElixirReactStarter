@@ -32,12 +32,14 @@ FROM node:${NODE_VERSION}-trixie-slim AS node_src
 # =============================================================================
 FROM ${BUILDER_IMAGE} AS builder
 
-# Build deps + Node (for the asset/SSR build).
+# Build deps (Node + npm come from the pinned `node_src` stage below so
+# builder and runner use the exact same NODE_VERSION without curl-to-bash).
 RUN apt-get update -y \
-  && apt-get install -y --no-install-recommends build-essential git curl ca-certificates \
-  && curl -fsSL https://deb.nodesource.com/setup_26.x | bash - \
-  && apt-get install -y --no-install-recommends nodejs \
+  && apt-get install -y --no-install-recommends build-essential git ca-certificates \
   && apt-get clean && rm -rf /var/lib/apt/lists/*
+
+COPY --from=node_src /usr/local/bin/node /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/
+COPY --from=node_src /usr/local/lib/node_modules /usr/local/lib/node_modules
 
 WORKDIR /app
 

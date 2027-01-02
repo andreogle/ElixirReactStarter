@@ -140,6 +140,14 @@ jobs:
       - name: Test
         run: mix test --cover
 
+      # Smoke-test the minified production asset pipeline (esbuild --minify,
+      # tailwind --minify, phx.digest, Brotli compression) so deploy-only
+      # build regressions fail PRs instead of production deploys.
+      - name: Build production assets
+        run: |
+          mix assets.setup
+          mix assets.deploy
+
       - name: Build docs
         run: mix docs
 

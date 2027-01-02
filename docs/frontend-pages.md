@@ -9,9 +9,9 @@ directories:
 | `pages/client/` | Client-only (rendered in the browser) | Authenticated, interactive, heavy pages |
 
 The strategy directory is **stripped** from the Inertia page name, so
-controllers don't care where a page lives: `render_inertia(conn, "Dashboard")`
-resolves to `pages/client/Dashboard.tsx`, and `render_inertia(conn, "Home")`
-resolves to `pages/ssr/Home.tsx`.
+`render_inertia(conn, "Dashboard", ssr: false)` resolves to
+`pages/client/Dashboard.tsx`, and `render_inertia(conn, "Home")` resolves to
+`pages/ssr/Home.tsx`.
 
 ## Why the split exists
 
@@ -30,7 +30,8 @@ them on the client is both cheaper and simpler. Hence the rule:
 
 - **Public (no auth) page → `pages/ssr/`.** Server-rendered for fast first paint
   and crawlable HTML.
-- **Authenticated page → `pages/client/`.** Kept out of the SSR bundle entirely.
+- **Authenticated page → `pages/client/`.** Kept out of the SSR bundle and
+  rendered with `ssr: false` so Elixir skips the Node.js worker pool completely.
 
 This keeps the SSR bundle small (only public pages and their dependencies),
 which is the single biggest lever on the Node workers' memory footprint. The two
@@ -48,22 +49,30 @@ Dockerfile).
   esbuild code-split one chunk per page, so the browser only downloads the page
   it navigates to. `app.tsx` resolves pages through this.
 - **`_ssr_pages.ts`** — the **SSR** manifest. Static imports for `ssr/` pages
-  only (the CJS server bundle can't do dynamic `import()`), plus a
-  `ssrClientOnly` set listing the client-only page names. `ssr.tsx` resolves
-  pages through this: a `ssr/` page renders normally; a name in `ssrClientOnly`
-  renders as a server-side no-op (`() => null`) so the client takes over instead
-  of crashing the render; a genuinely unknown name still throws.
+  only (the CJS server bundle can't do dynamic `import()`). `ssr.tsx` resolves
+  server-rendered pages through this and raises on any unknown name (client-only
+  controllers pass `ssr: false`, so they never invoke `ssr.tsx`).
 
 The generator runs before both esbuild bundles in `mix assets.build` /
 `assets.deploy` (the client bundle imports `_pages.ts`, the SSR bundle imports
 `_ssr_pages.ts`), and a dev watcher (`build/watch-generated.cjs`) regenerates
 them whenever a page file is added or removed.
 
-The browser hydrates only when the page is in `pages/ssr/` and its container
-has `data-server-rendered`. If server rendering fails in production, Inertia
-sends an empty container with the page JSON; the browser mounts it fresh.
+The browser hydrates whenever the root container carries `data-server-rendered`
+(added only when SSR actually ran). Client-only pages (`ssr: false`) and
+production SSR fallbacks send an empty container with the page JSON, so the
+browser mounts them fresh with `createRoot`.
 
-## Lazy page props
+## Persistent layouts
+
+`createInertiaApp({ layout: resolveLayout })` keeps `AppLayout` and
+`AuthLayout` mounted across navigations instead of remounting chrome on every
+visit (`Home` uses no layout). Pages pass static or translated layout props via
+`Page.layout = () => ({ title: (t) => t('...') })` — or dynamically at runtime
+with `setLayoutProps(...)` — rather than wrapping their JSX in `<AppLayout>` or
+`<AuthLayout>`.
+
+## Lazy, shared, and once props
 
 Wrap database reads, storage reads, and expensive computations in zero-argument
 functions so partial reloads only run the work for requested props:
@@ -71,15 +80,16 @@ functions so partial reloads only run the work for requested props:
 ```elixir
 conn
 |> assign_prop(:items, fn -> Catalog.list_items(user) end)
-|> render_inertia("Items")
+|> render_inertia("Items", ssr: false)
 ```
 
 Keep access checks outside these callbacks: a partial reload must still verify
-who is asking and what they may see. Cheap values already on the connection
-can remain plain props. Shared token signing is lazy too, so redirects and
-reloads that omit `socket_token` skip it. The adapter requires Inertia 3.1 or
-newer to leave excluded callbacks unevaluated; `partial_reload_test.exs` guards
-that behavior. Flash is top-level `page.flash` and need not be requested as a prop.
+who is asking and what they may see. Global props in `Plugs.SharedData` use
+`assign_shared_prop/3` (emitting `sharedProps` metadata for Inertia v3 instant
+visits), and `socket_token` is wrapped in `inertia_once/2` keyed to the active
+session so it isn't re-signed on every navigation. The adapter requires Inertia
+3.4 or newer; `partial_reload_test.exs` and `shared_data_test.exs` guard this
+behavior. Flash is top-level `page.flash` and need not be requested as a prop.
 
 ## Adding a page
 
@@ -87,8 +97,9 @@ that behavior. Flash is top-level `page.flash` and need not be requested as a pr
    `pages/client/`.
 2. Drop the `.tsx` file in that directory (subfolders are fine, e.g.
    `pages/ssr/Auth/Login.tsx` → page name `Auth/Login`).
-3. Render it from a controller with `render_inertia(conn, "Auth/Login")` — the
-   strategy dir is not part of the name.
+3. Render it from a controller — `render_inertia(conn, "Auth/Login")` for
+   `pages/ssr/` pages, or `render_inertia(conn, "Dashboard", ssr: false)` for
+   `pages/client/` pages. The strategy dir is not part of the name.
 
 The registries regenerate automatically; you never touch `_pages.ts` or
 `_ssr_pages.ts`.

@@ -49,8 +49,7 @@ config :elixir_react_starter, ElixirReactStarterWeb.Endpoint,
     formats: [html: ElixirReactStarterWeb.ErrorHTML, json: ElixirReactStarterWeb.ErrorJSON],
     layout: false
   ],
-  pubsub_server: ElixirReactStarter.PubSub,
-  live_view: [signing_salt: "c16iCWOT"]
+  pubsub_server: ElixirReactStarter.PubSub
 
 # Configure the mailer
 #

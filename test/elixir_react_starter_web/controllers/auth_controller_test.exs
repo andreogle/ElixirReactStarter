@@ -10,6 +10,7 @@ defmodule ElixirReactStarterWeb.AuthControllerTest do
 
   alias ElixirReactStarter.Accounts
   alias ElixirReactStarter.Accounts.User
+  alias ElixirReactStarterWeb.Endpoint
 
   # =============================================================================
   # Register
@@ -250,11 +251,19 @@ defmodule ElixirReactStarterWeb.AuthControllerTest do
       %{user: user, token: token}
     end
 
-    test "updates the password and redirects to /login", %{conn: conn, user: user, token: token} do
+    test "updates the password, disconnects open sockets, and redirects to /login", %{
+      conn: conn,
+      user: user,
+      token: token
+    } do
+      topic = "user_socket:#{user.id}"
+      :ok = Endpoint.subscribe(topic)
+
       conn =
         post(conn, ~p"/reset-password", %{token: token, password: "brand_new_password"})
 
       assert redirected_to(conn) == ~p"/login"
+      assert_receive %Phoenix.Socket.Broadcast{topic: ^topic, event: "disconnect", payload: %{}}
       assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "Password reset"
       assert Accounts.get_user_by_email_and_password(user.email, "brand_new_password")
     end

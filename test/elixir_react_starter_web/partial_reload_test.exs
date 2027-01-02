@@ -89,11 +89,15 @@ defmodule ElixirReactStarterWeb.PartialReloadTest do
              "locale" => user.locale
            }
 
-    assert Phoenix.Token.verify(
-             ElixirReactStarterWeb.Endpoint,
-             ElixirReactStarterWeb.UserSocket.token_salt(),
-             props["socket_token"],
-             max_age: 60
-           ) == {:ok, user.id}
+    assert {:ok, {user_id, token_hash}} =
+             Phoenix.Token.verify(
+               ElixirReactStarterWeb.Endpoint,
+               ElixirReactStarterWeb.UserSocket.token_salt(),
+               props["socket_token"],
+               max_age: 60
+             )
+
+    assert user_id == user.id
+    assert ElixirReactStarter.Accounts.session_token_hash_active?(user.id, token_hash)
   end
 end

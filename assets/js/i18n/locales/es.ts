@@ -16,6 +16,7 @@ export default {
     themeDark: 'Oscuro',
     themeSystem: 'Sistema',
     changeLanguage: 'Cambiar idioma',
+    networkError: 'Error de red: comprueba tu conexión e inténtalo de nuevo.',
   },
   error: {
     title: 'Algo salió mal',
