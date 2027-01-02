@@ -108,13 +108,18 @@ defmodule ElixirReactStarterWeb.Endpoint do
   if missing so no hardcoded salt ships in the template.
   """
   def session_signing_salt do
-    Application.get_env(:elixir_react_starter, :session_signing_salt) ||
-      raise """
-      Session signing salt is not configured.
-      Generate a unique salt with `mix phx.gen.secret 32` and set the
-      `SESSION_SIGNING_SALT` environment variable (or configure
-      `:session_signing_salt` under `:elixir_react_starter`).
-      """
+    case Application.get_env(:elixir_react_starter, :session_signing_salt) do
+      salt when is_binary(salt) and byte_size(salt) > 0 ->
+        salt
+
+      _other ->
+        raise """
+        Session signing salt is not configured.
+        Generate a unique salt with `mix phx.gen.secret 32` and set the
+        `SESSION_SIGNING_SALT` environment variable (or configure
+        `:session_signing_salt` under `:elixir_react_starter`).
+        """
+    end
   end
 
   @doc """

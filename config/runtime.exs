@@ -121,11 +121,16 @@ if config_env() == :prod do
   # can't share a salt. Generate once with `mix phx.gen.secret 32` and keep
   # stable across restarts so existing sessions stay valid.
   session_signing_salt =
-    System.get_env("SESSION_SIGNING_SALT") ||
-      raise """
-      environment variable SESSION_SIGNING_SALT is missing.
-      Generate a unique salt with `mix phx.gen.secret 32` and set SESSION_SIGNING_SALT in your deploy environment.
-      """
+    case System.get_env("SESSION_SIGNING_SALT") do
+      value when is_binary(value) and value != "" ->
+        value
+
+      _other ->
+        raise """
+        environment variable SESSION_SIGNING_SALT is missing.
+        Generate a unique salt with `mix phx.gen.secret 32` and set SESSION_SIGNING_SALT in your deploy environment.
+        """
+    end
 
   config :elixir_react_starter, :session_signing_salt, session_signing_salt
 

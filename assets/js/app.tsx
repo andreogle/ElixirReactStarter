@@ -117,7 +117,14 @@ const startApp = () => {
         identifyViewer(event.detail.page.props);
       });
 
+      let lastNetworkErrorAt = 0;
+
       router.on('networkError', () => {
+        const now = Date.now();
+        if (now - lastNetworkErrorAt < 5000) {
+          return;
+        }
+        lastNetworkErrorAt = now;
         toast.error(i18n.t('common.networkError'));
       });
 

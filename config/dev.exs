@@ -75,9 +75,13 @@ config :elixir_react_starter, ElixirReactStarterWeb.Endpoint,
 # Local session signing salt (no hardcoded salt in the template). Set
 # SESSION_SIGNING_SALT in your shell if you want dev sessions to survive
 # recompiles.
-config :elixir_react_starter,
-  session_signing_salt:
-    System.get_env("SESSION_SIGNING_SALT") || Base.encode64(:crypto.strong_rand_bytes(24))
+session_signing_salt =
+  case System.get_env("SESSION_SIGNING_SALT") do
+    value when is_binary(value) and value != "" -> value
+    _other -> Base.encode64(:crypto.strong_rand_bytes(24))
+  end
+
+config :elixir_react_starter, session_signing_salt: session_signing_salt
 
 # ## SSL Support
 #

@@ -35,7 +35,7 @@ FROM ${BUILDER_IMAGE} AS builder
 # Build deps (Node + npm come from the pinned `node_src` stage below so
 # builder and runner use the exact same NODE_VERSION without curl-to-bash).
 RUN apt-get update -y \
-  && apt-get install -y --no-install-recommends build-essential git ca-certificates \
+  && apt-get install -y --no-install-recommends build-essential git ca-certificates libatomic1 \
   && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 COPY --from=node_src /usr/local/bin/node /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/

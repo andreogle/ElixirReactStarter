@@ -9,17 +9,19 @@ defmodule ElixirReactStarterWeb.EndpointTest do
       assert is_binary(salt) and byte_size(salt) > 0
     end
 
-    test "raises with setup instructions when unconfigured" do
+    test "raises with setup instructions when unconfigured or empty" do
       original = Application.get_env(:elixir_react_starter, :session_signing_salt)
 
       on_exit(fn ->
         Application.put_env(:elixir_react_starter, :session_signing_salt, original)
       end)
 
-      Application.delete_env(:elixir_react_starter, :session_signing_salt)
+      for invalid <- [nil, ""] do
+        Application.put_env(:elixir_react_starter, :session_signing_salt, invalid)
 
-      assert_raise RuntimeError, ~r/mix phx\.gen\.secret 32.*SESSION_SIGNING_SALT/s, fn ->
-        Endpoint.session_signing_salt()
+        assert_raise RuntimeError, ~r/mix phx\.gen\.secret 32.*SESSION_SIGNING_SALT/s, fn ->
+          Endpoint.session_signing_salt()
+        end
       end
     end
   end
