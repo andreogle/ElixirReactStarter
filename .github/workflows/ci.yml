@@ -255,6 +255,7 @@ jobs:
       - name: Start Phoenix server
         env:
           DISABLE_WATCHERS: "true"
+          SESSION_SIGNING_SALT: "e2e-test-session-signing-salt"
         run: |
           mix phx.server > /tmp/phx-server.log 2>&1 &
           echo "Waiting for http://localhost:4000 to come up..."

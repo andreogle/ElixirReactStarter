@@ -67,21 +67,13 @@ config :elixir_react_starter, ElixirReactStarterWeb.Endpoint,
   code_reloader: true,
   debug_errors: true,
   secret_key_base: "cxv85lAQCKdwQQYuRC7eeX4DytlQDl7mBLv283CTNcnpqtcTd2lfYbJmD9oa9DgV",
-  # Dev-only LiveDashboard socket signing salt (generated per build; no
-  # hardcoded salt ships in the template).
-  live_view: [signing_salt: Base.encode64(:crypto.strong_rand_bytes(24))],
   watchers: watchers
 
-# Local session signing salt (no hardcoded salt in the template). Set
-# SESSION_SIGNING_SALT in your shell if you want dev sessions to survive
-# recompiles.
-session_signing_salt =
-  case System.get_env("SESSION_SIGNING_SALT") do
-    value when is_binary(value) and value != "" -> value
-    _other -> Base.encode64(:crypto.strong_rand_bytes(24))
-  end
-
-config :elixir_react_starter, session_signing_salt: session_signing_salt
+# No session signing salt is hardcoded in this template — set
+# `SESSION_SIGNING_SALT` in your environment (or add
+# `config :elixir_react_starter, :session_signing_salt, "..."` here) using a
+# value generated with `mix phx.gen.secret 32`. Without it, the first request
+# raises with instructions.
 
 # ## SSL Support
 #

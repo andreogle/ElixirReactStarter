@@ -67,7 +67,10 @@ mise trust && mise install
 # 2. Install deps, create + migrate the database, build assets
 mix setup
 
-# 3. Start the server
+# 3. Generate a session signing salt once (no salt is hardcoded in the template)
+export SESSION_SIGNING_SALT="$(mix phx.gen.secret 32)"
+
+# 4. Start the server
 mix phx.server   # or: iex -S mix phx.server
 ```
 

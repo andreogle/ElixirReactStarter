@@ -115,9 +115,16 @@ defmodule ElixirReactStarterWeb.Endpoint do
       _other ->
         raise """
         Session signing salt is not configured.
-        Generate a unique salt with `mix phx.gen.secret 32` and set the
-        `SESSION_SIGNING_SALT` environment variable (or configure
-        `:session_signing_salt` under `:elixir_react_starter`).
+
+        No signing salt is hardcoded in this template. Generate a unique salt
+        once with:
+
+            mix phx.gen.secret 32
+
+        Then either export it as `SESSION_SIGNING_SALT` (required in production;
+        also works in dev) or set it in your local config:
+
+            config :elixir_react_starter, :session_signing_salt, "<your-salt>"
         """
     end
   end

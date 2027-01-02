@@ -20,6 +20,18 @@ if System.get_env("PHX_SERVER") do
   config :elixir_react_starter, ElixirReactStarterWeb.Endpoint, server: true
 end
 
+# Allow setting the session signing salt via env var in any environment
+# (required in prod below; optional in dev if configured in config/dev.exs).
+session_signing_salt =
+  case System.get_env("SESSION_SIGNING_SALT") do
+    value when is_binary(value) and value != "" -> value
+    _other -> nil
+  end
+
+if session_signing_salt do
+  config :elixir_react_starter, :session_signing_salt, session_signing_salt
+end
+
 if config_env() == :prod do
   # Tiny helper for the common "fetch env var, raise if missing" pattern.
   get_env! = fn name ->
@@ -120,19 +132,12 @@ if config_env() == :prod do
   # Session signing salt — never hardcoded in the template so forked apps
   # can't share a salt. Generate once with `mix phx.gen.secret 32` and keep
   # stable across restarts so existing sessions stay valid.
-  session_signing_salt =
-    case System.get_env("SESSION_SIGNING_SALT") do
-      value when is_binary(value) and value != "" ->
-        value
-
-      _other ->
-        raise """
-        environment variable SESSION_SIGNING_SALT is missing.
-        Generate a unique salt with `mix phx.gen.secret 32` and set SESSION_SIGNING_SALT in your deploy environment.
-        """
-    end
-
-  config :elixir_react_starter, :session_signing_salt, session_signing_salt
+  unless session_signing_salt do
+    raise """
+    environment variable SESSION_SIGNING_SALT is missing.
+    Generate a unique salt with `mix phx.gen.secret 32` and set SESSION_SIGNING_SALT in your deploy environment.
+    """
+  end
 
   host = System.get_env("PHX_HOST") || "example.com"
 
